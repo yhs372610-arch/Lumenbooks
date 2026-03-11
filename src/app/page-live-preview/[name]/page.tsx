@@ -1,23 +1,10 @@
-import fs from "fs";
-import path from "path";
+// Edge Runtime 필수 - generateStaticParams 비활성화 → 28개 정적 페이지 대신 단일 Edge Function
+export const runtime = 'edge';
+
 import dynamic from "next/dynamic";
 
 interface PageProps {
   params: Promise<{ name: string }>;
-}
-
-export async function generateStaticParams() {
-  const pagesDir = path.join(process.cwd(), "src/components/pages");
-
-  if (!fs.existsSync(pagesDir)) {
-    return [];
-  }
-
-  const pages = fs.readdirSync(pagesDir).filter((file) => {
-    return fs.statSync(path.join(pagesDir, file)).isDirectory();
-  });
-
-  return pages.map((name) => ({ name }));
 }
 
 export default async function PageLivePreview({ params }: PageProps) {
