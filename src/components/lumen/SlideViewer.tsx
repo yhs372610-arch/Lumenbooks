@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Download, Share2, FileDown, Check } from 'lucide-react';
+import { Download, Share2, FileDown, Check, ShoppingCart } from 'lucide-react';
 import type { BookSummary } from '@/types/slides';
 import SlideCard from './SlideCard';
 import { encodeSummary } from '@/lib/share';
@@ -33,6 +33,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [shareToast, setShareToast] = useState(false); // 공유 URL 복사 완료 토스트
+  const [showBuyMenu, setShowBuyMenu] = useState(false); // 책 구매 드롭다운 표시 여부
   const slideRef = useRef<HTMLDivElement>(null);
   // PDF 렌더링용 숨겨진 컨테이너
   const pdfContainerRef = useRef<HTMLDivElement>(null);
@@ -222,6 +223,129 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
             }}
           >
             {summary.bookTitle}
+          </div>
+
+          {/* 책 구매하기 버튼 */}
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setShowBuyMenu((v) => !v)}
+              title="책 구매하기"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                height: '36px',
+                padding: '0 12px',
+                borderRadius: '8px',
+                border: '1px solid rgba(251,191,36,0.4)',
+                background: showBuyMenu
+                  ? 'rgba(251,191,36,0.2)'
+                  : 'rgba(251,191,36,0.08)',
+                color: '#fbbf24',
+                cursor: 'pointer',
+                fontSize: '13px',
+                fontWeight: 600,
+                transition: 'all 0.2s',
+                whiteSpace: 'nowrap',
+              }}
+              onMouseEnter={(e) =>
+                (e.currentTarget.style.background = 'rgba(251,191,36,0.2)')
+              }
+              onMouseLeave={(e) =>
+                !showBuyMenu &&
+                (e.currentTarget.style.background = 'rgba(251,191,36,0.08)')
+              }
+            >
+              <ShoppingCart style={{ width: '14px', height: '14px' }} />
+              책 구매
+            </button>
+
+            {/* 구매처 드롭다운 — 교보문고·알라딘·YES24 */}
+            {showBuyMenu && (
+              <>
+                {/* 바깥 클릭 시 닫기용 투명 오버레이 */}
+                <div
+                  style={{
+                    position: 'fixed',
+                    inset: 0,
+                    zIndex: 10,
+                  }}
+                  onClick={() => setShowBuyMenu(false)}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '44px',
+                    right: 0,
+                    background: '#18181b',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    borderRadius: '10px',
+                    padding: '6px',
+                    zIndex: 20,
+                    minWidth: '160px',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+                  }}
+                >
+                  <p
+                    style={{
+                      fontSize: '11px',
+                      color: 'rgba(255,255,255,0.35)',
+                      padding: '4px 10px 6px',
+                      margin: 0,
+                    }}
+                  >
+                    구매처 선택
+                  </p>
+                  {[
+                    {
+                      label: '교보문고',
+                      // ⚠️ 아래 URL을 교보문고 파트너스 제휴 링크로 교체하세요
+                      href: `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(summary.bookTitle)}`,
+                      color: '#60a5fa',
+                    },
+                    {
+                      label: '알라딘',
+                      // ⚠️ 아래 URL을 알라딘 제휴 링크로 교체하세요
+                      href: `https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${encodeURIComponent(summary.bookTitle)}&SearchTarget=Book`,
+                      color: '#34d399',
+                    },
+                    {
+                      label: 'YES24',
+                      // ⚠️ 아래 URL을 YES24 제휴 링크로 교체하세요
+                      href: `https://www.yes24.com/Product/Search?domain=BOOK&query=${encodeURIComponent(summary.bookTitle)}`,
+                      color: '#f472b6',
+                    },
+                  ].map((store) => (
+                    <a
+                      key={store.label}
+                      href={store.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setShowBuyMenu(false)}
+                      style={{
+                        display: 'block',
+                        padding: '8px 10px',
+                        borderRadius: '6px',
+                        fontSize: '13px',
+                        fontWeight: 500,
+                        color: store.color,
+                        textDecoration: 'none',
+                        transition: 'background 0.15s',
+                      }}
+                      onMouseEnter={(e) =>
+                        (e.currentTarget.style.background =
+                          'rgba(255,255,255,0.07)')
+                      }
+                      onMouseLeave={(e) =>
+                        (e.currentTarget.style.background = 'transparent')
+                      }
+                    >
+                      {store.label}에서 구매 →
+                    </a>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
 
           {/* 공유 버튼 */}
