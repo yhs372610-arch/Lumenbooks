@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { validateAdminCredentials, signAdminToken, buildSessionCookie } from '@/lib/admin-auth';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limiter';
 
+// Cloudflare Pages Edge Runtime 필수
+export const runtime = 'edge';
+
 // 로그인 시도: IP당 10분에 5회 제한 (Brute-force 방어)
 const LOGIN_LIMIT = 5;
 const LOGIN_WINDOW_MS = 10 * 60 * 1000;

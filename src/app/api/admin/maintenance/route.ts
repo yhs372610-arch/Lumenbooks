@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getMaintenanceStatus, setMaintenanceEnabled } from '@/lib/maintenance-state';
 
+// Cloudflare Pages Edge Runtime 필수
+export const runtime = 'edge';
+
 export async function GET() {
   const status = await getMaintenanceStatus();
   return NextResponse.json({ success: true, data: status });
