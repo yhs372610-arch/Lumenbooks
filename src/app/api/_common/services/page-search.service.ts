@@ -3,7 +3,7 @@
  * Orama 기반 페이지 검색 엔진
  */
 
-import "server-only";
+// server-only 제거 → Edge Runtime 호환
 import { create, insert, search as oramaSearch } from "@orama/orama";
 import type { Orama } from "@orama/orama";
 import { pageRegistryService } from "./page-registry.service";

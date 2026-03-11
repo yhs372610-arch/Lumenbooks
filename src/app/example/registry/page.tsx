@@ -1,12 +1,9 @@
-import fs from "fs";
-import path from "path";
-import { notFound } from "next/navigation";
-import dynamic from "next/dynamic";
-import yaml from "js-yaml";
-import { RegistryList } from "./registry-list";
+// Cloudflare Pages Edge Runtime 필수 설정
+export const runtime = 'edge';
 
-// Force dynamic rendering since we are reading from the filesystem and using searchParams
-export const dynamicParams = true;
+// fs 대신 prebuild 생성 JSON을 정적 import로 사용 (Edge Runtime 호환)
+import registryData from '../../../../public/generated/registry.json';
+import { RegistryList } from "./registry-list";
 
 export interface ComponentMetadata {
   name: string;
@@ -15,86 +12,30 @@ export interface ComponentMetadata {
   status?: string;
 }
 
-interface PageProps {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+interface RegistryEntry {
+  name: string;
+  category: string;
+  createdAt?: string;
+  status: string;
 }
 
-function getComponentMetadata(
-  registryDir: string,
-  componentName: string
-): ComponentMetadata {
-  const metadataPath = path.join(registryDir, componentName, "metadata.yaml");
-  let metadata: ComponentMetadata = { name: componentName };
-
-  if (fs.existsSync(metadataPath)) {
-    try {
-      const content = fs.readFileSync(metadataPath, "utf-8");
-      const parsed = yaml.load(content) as Record<string, unknown>;
-      metadata = {
-        name: componentName,
-        category: parsed.category as string | undefined,
-        createdAt: parsed.createdAt as string | undefined,
-        status: parsed.status as string | undefined,
-      };
-    } catch {
-      // If parsing fails, use default metadata
-    }
-  }
-
-  return metadata;
-}
-
-export default async function RegistryPage({ searchParams }: PageProps) {
-  const resolvedSearchParams = await searchParams;
-  const name = resolvedSearchParams.name;
-
-  const registryDir = path.join(process.cwd(), "src/components/registry");
-
-  // Ensure registry directory exists
-  if (!fs.existsSync(registryDir)) {
-    return <div>Registry directory not found: {registryDir}</div>;
-  }
-
-  const components = fs.readdirSync(registryDir).filter((file) => {
-    return fs.statSync(path.join(registryDir, file)).isDirectory();
-  });
-
-  if (name?.length > 0) {
-    const componentName = Array.isArray(name) ? name[0] : name;
-
-    if (!components.includes(componentName)) {
-      notFound();
-    }
-
-    const Component = dynamic(() =>
-      import(`@/components/registry/${componentName}/index`).catch(() => {
-        return () => <div>Failed to load component</div>;
-      })
-    );
-
-    return (
-      <>
-        <style>{`
-          header, footer { display: none !important; }
-          #app-root { min-height: 0 !important; display: block !important; }
-        `}</style>
-        <div className="min-h-screen flex items-center justify-center bg-white">
-          <Component />
-        </div>
-      </>
-    );
-  }
-
-  // Get metadata for all components
-  const componentsWithMetadata = components.map((componentName) => ({
-    name: componentName,
-    metadata: getComponentMetadata(registryDir, componentName),
+export default async function RegistryPage() {
+  // 정적으로 번들된 registry 데이터 사용
+  const registry = registryData as unknown as Record<string, RegistryEntry>;
+  const components = Object.entries(registry).map(([id, entry]) => ({
+    name: id,
+    metadata: {
+      name: id,
+      category: entry.category,
+      createdAt: entry.createdAt,
+      status: entry.status,
+    } as ComponentMetadata,
   }));
 
-  // Extract unique dates for filtering (date part only, e.g., "2025-11-30")
+  // 날짜 목록 추출 (필터링용)
   const uniqueDates = [
     ...new Set(
-      componentsWithMetadata
+      components
         .map((c) => c.metadata.createdAt?.split("T")[0])
         .filter((date): date is string => !!date)
     ),
@@ -102,7 +43,7 @@ export default async function RegistryPage({ searchParams }: PageProps) {
 
   return (
     <RegistryList
-      components={componentsWithMetadata}
+      components={components}
       availableDates={uniqueDates}
     />
   );

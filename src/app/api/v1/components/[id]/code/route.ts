@@ -1,3 +1,6 @@
+// Cloudflare Pages Edge Runtime 필수 설정
+export const runtime = 'edge';
+
 import { NextRequest, NextResponse } from "next/server";
 import { registryService, codeReaderService } from "@/app/api/_common/services";
 import type {
@@ -24,7 +27,9 @@ export async function GET(
       return NextResponse.json(errorResponse, { status: 404 });
     }
 
-    const codeResult = await codeReaderService.readComponentCode(componentId);
+    // Edge Runtime: request.url의 origin을 base URL로 사용
+    const baseUrl = new URL(request.url).origin;
+    const codeResult = await codeReaderService.readComponentCode(componentId, baseUrl);
     // Remove font.css import statement (handled separately in production)
     const code = codeResult.code.replace(/import\s*["']\.\/font\.css["']\s*;?\s*\n?/g, "");
 

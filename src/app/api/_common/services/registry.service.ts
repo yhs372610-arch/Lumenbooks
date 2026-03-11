@@ -1,27 +1,14 @@
 /**
  * Registry Service
- * 컴포넌트 레지스트리 데이터 관리
+ * 컴포넌트 레지스트리 데이터 관리 (Edge Runtime 호환)
+ * fs 대신 빌드 시 번들링된 정적 JSON import 사용
  */
 
-import "server-only";
-import { unstable_cache } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
+// 빌드 시 prebuild 스크립트가 생성한 정적 JSON 파일을 import
+import registryData from '../../../../../public/generated/registry.json';
+import categoryIndexData from '../../../../../public/generated/category-index.json';
+import tagIndexData from '../../../../../public/generated/tag-index.json';
 import type { RegistryEntry, ListComponentsOptions } from "../types";
-import { CACHE_TAGS } from "../constants";
-
-const REGISTRY_PATH = path.join(
-  process.cwd(),
-  "public/generated/registry.json"
-);
-const CATEGORY_INDEX_PATH = path.join(
-  process.cwd(),
-  "public/generated/category-index.json"
-);
-const TAG_INDEX_PATH = path.join(
-  process.cwd(),
-  "public/generated/tag-index.json"
-);
 
 export type CategoryIndex = Record<string, string[]>;
 export type TagIndex = {
@@ -31,122 +18,82 @@ export type TagIndex = {
   industry: Record<string, string[]>;
 };
 
-/**
- * Load registry data with cache (revalidated on demand)
- */
-const loadRegistry = unstable_cache(
-  async (): Promise<Record<string, RegistryEntry>> => {
-    const content = await fs.readFile(REGISTRY_PATH, "utf-8");
-    return JSON.parse(content);
-  },
-  [CACHE_TAGS.REGISTRY],
-  { revalidate: 60, tags: [CACHE_TAGS.REGISTRY] }
-);
-
-/**
- * Load category index with cache (revalidated on demand)
- */
-const loadCategoryIndex = unstable_cache(
-  async (): Promise<CategoryIndex> => {
-    const content = await fs.readFile(CATEGORY_INDEX_PATH, "utf-8");
-    return JSON.parse(content);
-  },
-  [CACHE_TAGS.CATEGORY_INDEX],
-  { revalidate: 60, tags: [CACHE_TAGS.CATEGORY_INDEX] }
-);
-
-/**
- * Load tag index with cache (revalidated on demand)
- */
-const loadTagIndex = unstable_cache(
-  async (): Promise<TagIndex> => {
-    const content = await fs.readFile(TAG_INDEX_PATH, "utf-8");
-    return JSON.parse(content);
-  },
-  [CACHE_TAGS.TAG_INDEX],
-  { revalidate: 60, tags: [CACHE_TAGS.TAG_INDEX] }
-);
-
 class RegistryService {
   /**
-   * Get the complete registry
+   * 전체 레지스트리 반환
    */
   async getRegistry(): Promise<Record<string, RegistryEntry>> {
-    return loadRegistry();
+    return registryData as unknown as Record<string, RegistryEntry>;
   }
 
   /**
-   * Get a specific component by ID
+   * ID로 특정 컴포넌트 조회
    */
   async getComponent(id: string): Promise<RegistryEntry | undefined> {
-    const registry = await loadRegistry();
-    return registry[id];
+    return (registryData as unknown as Record<string, RegistryEntry>)[id];
   }
 
   /**
-   * Get all components as an array
+   * 전체 컴포넌트 배열로 반환
    */
   async getAllComponents(): Promise<RegistryEntry[]> {
-    const registry = await loadRegistry();
-    return Object.values(registry);
+    return Object.values(registryData as unknown as Record<string, RegistryEntry>);
   }
 
   /**
-   * Get all component IDs
+   * 전체 컴포넌트 ID 목록 반환
    */
   async getAllComponentIds(): Promise<string[]> {
-    const registry = await loadRegistry();
-    return Object.keys(registry);
+    return Object.keys(registryData as unknown as Record<string, RegistryEntry>);
   }
 
   /**
-   * Get the category index
+   * 카테고리 인덱스 반환
    */
   async getCategoryIndex(): Promise<CategoryIndex> {
-    return loadCategoryIndex();
+    return categoryIndexData as unknown as CategoryIndex;
   }
 
   /**
-   * Get the tag index
+   * 태그 인덱스 반환
    */
   async getTagIndex(): Promise<TagIndex> {
-    return loadTagIndex();
+    return tagIndexData as unknown as TagIndex;
   }
 
   /**
-   * Get total component count
+   * 전체 컴포넌트 수 반환
    */
   async getTotalCount(): Promise<number> {
-    const registry = await loadRegistry();
-    return Object.keys(registry).length;
+    return Object.keys(registryData).length;
   }
 
   /**
-   * List components with filtering and pagination
+   * 필터 및 페이지네이션이 적용된 컴포넌트 목록 반환
    */
   async listComponents(
     options: ListComponentsOptions = {}
   ): Promise<{ components: RegistryEntry[]; total: number }> {
     const { category, status, language, tags, offset = 0, limit = 20 } = options;
 
-    let components = await this.getAllComponents();
+    let components = Object.values(registryData as unknown as Record<string, RegistryEntry>);
 
-    // Apply category filter
+    // 카테고리 필터
     if (category) {
       components = components.filter((c) => c.category === category);
     }
 
-    // Apply status filter
+    // 상태 필터
     if (status) {
       components = components.filter((c) => c.status === status);
     }
 
-    // Apply language filter
+    // 언어 필터
     if (language) {
       components = components.filter((c) => c.language === language);
     }
 
-    // Apply tag filters (AND logic - component must have all specified tags)
+    // 태그 필터 (AND 로직 - 모든 지정 태그 포함해야 함)
     if (tags?.functional?.length) {
       components = components.filter((c) =>
         tags.functional!.every((t) => c.tags.functional.includes(t))
@@ -173,25 +120,25 @@ class RegistryService {
 
     const total = components.length;
 
-    // Sort by createdAt (newest first)
+    // 생성일 기준 내림차순 정렬
     components.sort((a, b) => {
       const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
       const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
       return dateB - dateA;
     });
 
-    // Apply pagination
+    // 페이지네이션 적용
     const paginated = components.slice(offset, offset + limit);
 
     return { components: paginated, total };
   }
 
   /**
-   * Find similar component IDs based on category and tags
+   * 카테고리/태그 기반으로 유사 컴포넌트 ID 목록 반환
    */
   async findSimilarIds(componentId: string, limit = 5): Promise<string[]> {
-    const registry = await loadRegistry();
-    const categoryIndex = await loadCategoryIndex();
+    const registry = registryData as unknown as Record<string, RegistryEntry>;
+    const categoryIndex = categoryIndexData as unknown as CategoryIndex;
     const component = registry[componentId];
 
     if (!component) return [];
@@ -223,15 +170,10 @@ class RegistryService {
   }
 
   /**
-   * Check if registry is loaded
+   * 레지스트리 초기화 여부 확인
    */
   async isInitialized(): Promise<boolean> {
-    try {
-      const registry = await loadRegistry();
-      return Object.keys(registry).length > 0;
-    } catch {
-      return false;
-    }
+    return Object.keys(registryData).length > 0;
   }
 }
 

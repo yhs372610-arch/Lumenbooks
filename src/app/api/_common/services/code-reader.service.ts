@@ -1,50 +1,56 @@
 /**
  * Code Reader Service
- * 컴포넌트 소스코드 읽기 및 분석
+ * 컴포넌트 소스코드 읽기 (Edge Runtime 호환)
+ * fs 대신 shadcn 빌드 생성 파일(/r/[id].json)을 fetch로 읽음
  */
 
-import "server-only";
-import { unstable_cache } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
 import type { ComponentCode, CodeInfo } from "../types";
 
-const COMPONENTS_DIR = path.join(process.cwd(), "src/components/registry");
+// shadcn 레지스트리 파일 형식
+interface ShadcnRegistryFile {
+  files?: Array<{
+    path?: string;
+    content?: string;
+    type?: string;
+  }>;
+}
 
 class CodeReaderService {
   /**
-   * Read component source code with caching
+   * 컴포넌트 소스코드 읽기 (baseUrl은 요청 origin 사용)
    */
-  async readComponentCode(componentId: string): Promise<ComponentCode> {
-    const getCachedCode = unstable_cache(
-      async (id: string): Promise<ComponentCode> => {
-        const componentPath = path.join(COMPONENTS_DIR, id, "index.tsx");
-        const code = await fs.readFile(componentPath, "utf-8");
-        const info = this.analyzeCode(code);
-        const dependencies = this.extractDependencies(code);
+  async readComponentCode(componentId: string, baseUrl: string): Promise<ComponentCode> {
+    // shadcn build가 생성한 /r/[id].json 파일에서 코드 읽기
+    const registryUrl = `${baseUrl}/r/${componentId}.json`;
 
-        return {
-          code,
-          info,
-          dependencies,
-        };
-      },
-      ["component-code", componentId],
-      { revalidate: 3600 }
-    );
+    const res = await fetch(registryUrl);
+    if (!res.ok) {
+      throw new Error(`컴포넌트 코드 파일을 찾을 수 없음: ${componentId}`);
+    }
 
-    return getCachedCode(componentId);
+    const data: ShadcnRegistryFile = await res.json();
+    const fileEntry = data.files?.[0];
+    const code = fileEntry?.content ?? '';
+
+    if (!code) {
+      throw new Error(`컴포넌트 코드 내용이 비어 있음: ${componentId}`);
+    }
+
+    const info = this.analyzeCode(code);
+    const dependencies = this.extractDependencies(code);
+
+    return { code, info, dependencies };
   }
 
   /**
-   * Analyze component code to extract metadata
+   * 코드 분석 - 라인 수, 지시어, export/import 추출
    */
   analyzeCode(code: string): CodeInfo {
     const lines = code.split("\n");
     const hasClientDirective =
       code.includes('"use client"') || code.includes("'use client'");
 
-    // Export 추출
+    // export 추출
     const exports: string[] = [];
     const exportDefaultMatch = code.match(
       /export\s+default\s+function\s+(\w+)/
@@ -59,7 +65,7 @@ class CodeReaderService {
       exports.push(match[1]);
     }
 
-    // Import 추출
+    // import 추출
     const imports: { package: string; items: string[] }[] = [];
     const importMatches = code.matchAll(
       /import\s+(?:{([^}]+)}|(\w+))\s+from\s+["']([^"']+)["']/g
@@ -85,7 +91,7 @@ class CodeReaderService {
   }
 
   /**
-   * Extract dependencies from code
+   * 코드에서 npm/내부 의존성 추출
    */
   private extractDependencies(code: string): {
     npm: string[];
@@ -106,11 +112,11 @@ class CodeReaderService {
       ) {
         internal.add(pkg);
       } else if (pkg.startsWith("@")) {
-        // Scoped package (e.g., @radix-ui/react-dialog)
+        // 스코프 패키지 (예: @radix-ui/react-dialog)
         const scopedPkg = pkg.split("/").slice(0, 2).join("/");
         npm.add(scopedPkg);
       } else if (!pkg.startsWith("react") && !pkg.startsWith("next")) {
-        // External package (exclude react/next as they're assumed)
+        // 외부 패키지 (react/next 제외)
         const pkgName = pkg.split("/")[0];
         npm.add(pkgName);
       }
@@ -123,20 +129,7 @@ class CodeReaderService {
   }
 
   /**
-   * Check if component exists
-   */
-  async componentExists(componentId: string): Promise<boolean> {
-    const componentPath = path.join(COMPONENTS_DIR, componentId, "index.tsx");
-    try {
-      await fs.access(componentPath);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  /**
-   * Get integration guide for a component
+   * 컴포넌트 통합 가이드 생성
    */
   getIntegrationGuide(
     componentId: string,

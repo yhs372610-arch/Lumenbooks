@@ -1,156 +1,73 @@
 /**
  * Page Registry Service
- * 페이지 레지스트리 데이터 관리
+ * 페이지 레지스트리 데이터 관리 (Edge Runtime 호환)
+ * fs 대신 빌드 시 번들링된 정적 JSON import 사용
  */
 
-import "server-only";
-import { unstable_cache } from "next/cache";
-import fs from "fs/promises";
-import path from "path";
+// 빌드 시 prebuild 스크립트가 생성한 정적 JSON 파일을 import
+import pageRegistryData from '../../../../../public/generated/page-registry.json';
+import pageIndexData from '../../../../../public/generated/page-index.json';
+import sectionToPageData from '../../../../../public/generated/section-to-page.json';
+import registryData from '../../../../../public/generated/registry.json';
 import type {
   PageRegistryEntry,
   ListPagesOptions,
   RegistryEntry,
 } from "../types";
-import { CACHE_TAGS } from "../constants";
-
-const PAGE_REGISTRY_PATH = path.join(
-  process.cwd(),
-  "public/generated/page-registry.json"
-);
-const PAGE_INDEX_PATH = path.join(
-  process.cwd(),
-  "public/generated/page-index.json"
-);
-const SECTION_TO_PAGE_PATH = path.join(
-  process.cwd(),
-  "public/generated/section-to-page.json"
-);
-const REGISTRY_PATH = path.join(
-  process.cwd(),
-  "public/generated/registry.json"
-);
 
 export type PageIndex = Record<string, string[]>;
 export type SectionToPageIndex = Record<string, string>;
 
-/**
- * Load page registry data with cache (revalidated on demand)
- */
-const loadPageRegistry = unstable_cache(
-  async (): Promise<Record<string, PageRegistryEntry>> => {
-    try {
-      const content = await fs.readFile(PAGE_REGISTRY_PATH, "utf-8");
-      return JSON.parse(content);
-    } catch {
-      return {};
-    }
-  },
-  [CACHE_TAGS.PAGE_REGISTRY],
-  { revalidate: 60, tags: [CACHE_TAGS.PAGE_REGISTRY] }
-);
-
-/**
- * Load page index with cache (revalidated on demand)
- */
-const loadPageIndex = unstable_cache(
-  async (): Promise<PageIndex> => {
-    try {
-      const content = await fs.readFile(PAGE_INDEX_PATH, "utf-8");
-      return JSON.parse(content);
-    } catch {
-      return {};
-    }
-  },
-  [CACHE_TAGS.PAGE_INDEX],
-  { revalidate: 60, tags: [CACHE_TAGS.PAGE_INDEX] }
-);
-
-/**
- * Load section-to-page index with cache (revalidated on demand)
- */
-const loadSectionToPageIndex = unstable_cache(
-  async (): Promise<SectionToPageIndex> => {
-    try {
-      const content = await fs.readFile(SECTION_TO_PAGE_PATH, "utf-8");
-      return JSON.parse(content);
-    } catch {
-      return {};
-    }
-  },
-  [CACHE_TAGS.SECTION_TO_PAGE],
-  { revalidate: 60, tags: [CACHE_TAGS.SECTION_TO_PAGE] }
-);
-
-/**
- * Load component registry (for section details)
- */
-const loadRegistry = unstable_cache(
-  async (): Promise<Record<string, RegistryEntry>> => {
-    try {
-      const content = await fs.readFile(REGISTRY_PATH, "utf-8");
-      return JSON.parse(content);
-    } catch {
-      return {};
-    }
-  },
-  [CACHE_TAGS.REGISTRY],
-  { revalidate: 60, tags: [CACHE_TAGS.REGISTRY] }
-);
-
 class PageRegistryService {
   /**
-   * Get the complete page registry
+   * 전체 페이지 레지스트리 반환
    */
   async getPageRegistry(): Promise<Record<string, PageRegistryEntry>> {
-    return loadPageRegistry();
+    return pageRegistryData as unknown as Record<string, PageRegistryEntry>;
   }
 
   /**
-   * Get a specific page by ID
+   * ID로 특정 페이지 조회
    */
   async getPage(id: string): Promise<PageRegistryEntry | undefined> {
-    const registry = await loadPageRegistry();
-    return registry[id];
+    return (pageRegistryData as unknown as Record<string, PageRegistryEntry>)[id];
   }
 
   /**
-   * Get all pages as an array
+   * 전체 페이지 배열로 반환
    */
   async getAllPages(): Promise<PageRegistryEntry[]> {
-    const registry = await loadPageRegistry();
-    return Object.values(registry);
+    return Object.values(pageRegistryData as unknown as Record<string, PageRegistryEntry>);
   }
 
   /**
-   * Get all page IDs
+   * 전체 페이지 ID 목록 반환
    */
   async getAllPageIds(): Promise<string[]> {
-    const registry = await loadPageRegistry();
-    return Object.keys(registry);
+    return Object.keys(pageRegistryData as unknown as Record<string, PageRegistryEntry>);
   }
 
   /**
-   * Get the page index (page -> sections mapping)
+   * 페이지 인덱스 반환 (페이지 → 섹션 매핑)
    */
   async getPageIndex(): Promise<PageIndex> {
-    return loadPageIndex();
+    return pageIndexData as unknown as PageIndex;
   }
 
   /**
-   * Get the section-to-page mapping
+   * 섹션 → 페이지 매핑 반환
    */
   async getSectionToPageIndex(): Promise<SectionToPageIndex> {
-    return loadSectionToPageIndex();
+    return sectionToPageData as unknown as SectionToPageIndex;
   }
 
   /**
-   * Get parent page info for a section
+   * 섹션의 상위 페이지 정보 반환
    */
   async getParentPage(
     sectionId: string
   ): Promise<{ pageId: string; page: PageRegistryEntry; order: number } | null> {
-    const sectionToPage = await loadSectionToPageIndex();
+    const sectionToPage = sectionToPageData as unknown as SectionToPageIndex;
     const pageId = sectionToPage[sectionId];
 
     if (!pageId) return null;
@@ -165,23 +82,21 @@ class PageRegistryService {
   }
 
   /**
-   * Get section component details from registry
+   * 레지스트리에서 섹션 컴포넌트 상세정보 반환
    */
   async getSectionDetails(sectionId: string): Promise<RegistryEntry | undefined> {
-    const registry = await loadRegistry();
-    return registry[sectionId];
+    return (registryData as unknown as Record<string, RegistryEntry>)[sectionId];
   }
 
   /**
-   * Get total page count
+   * 전체 페이지 수 반환
    */
   async getTotalCount(): Promise<number> {
-    const registry = await loadPageRegistry();
-    return Object.keys(registry).length;
+    return Object.keys(pageRegistryData).length;
   }
 
   /**
-   * List pages with filtering and pagination
+   * 필터 및 페이지네이션이 적용된 페이지 목록 반환
    */
   async listPages(
     options: ListPagesOptions = {}
@@ -196,26 +111,26 @@ class PageRegistryService {
       limit = 20,
     } = options;
 
-    let pages = await this.getAllPages();
+    let pages = Object.values(pageRegistryData as unknown as Record<string, PageRegistryEntry>);
 
-    // Apply pageType filter
+    // pageType 필터
     if (pageType) {
       pages = pages.filter((p) => p.pageType === pageType);
     }
 
-    // Apply status filter
+    // 상태 필터
     if (status) {
       pages = pages.filter((p) => p.status === status);
     }
 
-    // Apply language filter
+    // 언어 필터
     if (language) {
       pages = pages.filter((p) => p.language === language);
     }
 
     const total = pages.length;
 
-    // Sort
+    // 정렬
     pages.sort((a, b) => {
       let comparison = 0;
 
@@ -230,17 +145,17 @@ class PageRegistryService {
       return sortOrder === "desc" ? -comparison : comparison;
     });
 
-    // Apply pagination
+    // 페이지네이션 적용
     const paginated = pages.slice(offset, offset + limit);
 
     return { pages: paginated, total };
   }
 
   /**
-   * Find similar pages based on section composition
+   * 섹션 구성 기반으로 유사 페이지 ID 목록 반환
    */
   async findSimilarPages(pageId: string, limit = 3): Promise<string[]> {
-    const registry = await loadPageRegistry();
+    const registry = pageRegistryData as unknown as Record<string, PageRegistryEntry>;
     const page = registry[pageId];
 
     if (!page) return [];
@@ -256,12 +171,12 @@ class PageRegistryService {
         candidate.sections.map((s) => s.category)
       );
 
-      // Score based on overlapping section categories
+      // 섹션 카테고리 겹침 점수
       for (const cat of candidateCategories) {
         if (pageCategories.has(cat)) score += 1;
       }
 
-      // Bonus for similar section count
+      // 섹션 수 유사도 보너스
       const sizeDiff = Math.abs(
         page.pageInfo.totalSections - candidate.pageInfo.totalSections
       );
@@ -277,7 +192,7 @@ class PageRegistryService {
   }
 
   /**
-   * Get statistics about pages
+   * 페이지 통계 반환
    */
   async getStats(): Promise<{
     totalPages: number;
@@ -305,7 +220,7 @@ class PageRegistryService {
     );
     const avgSectionsPerPage = Math.round((totalSections / totalPages) * 10) / 10;
 
-    // Count section categories
+    // 섹션 카테고리별 카운트
     const categoryMap = new Map<string, number>();
     for (const page of pages) {
       for (const section of page.sections) {
@@ -318,7 +233,7 @@ class PageRegistryService {
       .map(([category, count]) => ({ category, count }))
       .sort((a, b) => b.count - a.count);
 
-    // Count sources
+    // 출처별 카운트
     const sources = { url: 0, manual: 0 };
     for (const page of pages) {
       if (page.source?.type === "url") {
@@ -338,15 +253,10 @@ class PageRegistryService {
   }
 
   /**
-   * Check if page registry is loaded
+   * 레지스트리 초기화 여부 확인
    */
   async isInitialized(): Promise<boolean> {
-    try {
-      const registry = await loadPageRegistry();
-      return Object.keys(registry).length > 0;
-    } catch {
-      return false;
-    }
+    return Object.keys(pageRegistryData).length > 0;
   }
 }
 

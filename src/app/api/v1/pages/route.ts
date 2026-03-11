@@ -1,3 +1,6 @@
+// Cloudflare Pages Edge Runtime 필수 설정
+export const runtime = 'edge';
+
 import { NextRequest, NextResponse } from "next/server";
 import { pageRegistryService } from "@/app/api/_common/services";
 import { getPagePreviewImageUrl } from "@/app/api/_common/utils";
