@@ -17,23 +17,29 @@ const gradients: Record<string, string> = {
   action: 'linear-gradient(135deg, #052e16 0%, #166534 100%)',
 };
 
+// 한국어 텍스트 줄바꿈 공통 스타일 — 어절 단위로 줄바꿈, 중간 잘림 방지
+const KO_TEXT: React.CSSProperties = {
+  wordBreak: 'keep-all',
+  overflowWrap: 'break-word',
+};
+
 function CoverContent({ slide }: { slide: CoverSlide }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', textAlign: 'center', padding: '48px' }}>
       <div style={{ marginBottom: '16px', fontSize: '13px', fontWeight: 600, letterSpacing: '0.1em', color: 'rgba(165,180,252,0.8)' }}>
         책 요약
       </div>
-      <h1 style={{ fontSize: 'clamp(28px, 5vw, 52px)', fontWeight: 800, color: '#ffffff', lineHeight: 1.15, marginBottom: '20px', maxWidth: '700px' }}>
+      <h1 style={{ ...KO_TEXT, fontSize: 'clamp(28px, 5vw, 52px)', fontWeight: 800, color: '#ffffff', lineHeight: 1.2, marginBottom: '20px', maxWidth: '700px' }}>
         {slide.title}
       </h1>
       <div style={{ width: '48px', height: '3px', background: 'rgba(165,180,252,0.6)', borderRadius: '2px', marginBottom: '20px' }} />
       <div style={{ fontSize: '18px', color: 'rgba(199,210,254,0.9)', marginBottom: '24px', fontStyle: 'italic' }}>
         by {slide.author}
       </div>
-      <p style={{ fontSize: '16px', color: 'rgba(165,180,252,0.75)', maxWidth: '520px', lineHeight: 1.7 }}>
+      <p style={{ ...KO_TEXT, fontSize: '17px', color: 'rgba(165,180,252,0.85)', maxWidth: '520px', lineHeight: 1.8 }}>
         {slide.tagline}
       </p>
-      <p style={{ fontSize: '14px', color: 'rgba(165,180,252,0.5)', maxWidth: '560px', lineHeight: 1.7, marginTop: '16px' }}>
+      <p style={{ ...KO_TEXT, fontSize: '15px', color: 'rgba(165,180,252,0.55)', maxWidth: '560px', lineHeight: 1.8, marginTop: '16px' }}>
         {slide.content}
       </p>
     </div>
@@ -50,14 +56,14 @@ function SummaryContent({ slide }: { slide: SummarySlide }) {
           </span>
         </div>
       )}
-      <h2 style={{ fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#f1f5f9', marginBottom: '20px', lineHeight: 1.3 }}>
+      <h2 style={{ ...KO_TEXT, fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#f1f5f9', marginBottom: '20px', lineHeight: 1.4 }}>
         {slide.title}
       </h2>
-      <p style={{ fontSize: '16px', color: 'rgba(148,163,184,0.9)', lineHeight: 1.8, maxWidth: '680px', marginBottom: slide.quote ? '28px' : '0' }}>
+      <p style={{ ...KO_TEXT, fontSize: '17px', color: 'rgba(148,163,184,0.9)', lineHeight: 1.9, maxWidth: '680px', marginBottom: slide.quote ? '28px' : '0' }}>
         {slide.content}
       </p>
       {slide.quote && (
-        <blockquote style={{ borderLeft: '3px solid rgba(148,163,184,0.4)', paddingLeft: '20px', margin: '0', color: 'rgba(148,163,184,0.7)', fontStyle: 'italic', fontSize: '15px', lineHeight: 1.7 }}>
+        <blockquote style={{ ...KO_TEXT, borderLeft: '3px solid rgba(148,163,184,0.4)', paddingLeft: '20px', margin: '0', color: 'rgba(148,163,184,0.7)', fontStyle: 'italic', fontSize: '16px', lineHeight: 1.8 }}>
           &ldquo;{slide.quote}&rdquo;
         </blockquote>
       )}
@@ -68,18 +74,19 @@ function SummaryContent({ slide }: { slide: SummarySlide }) {
 function CoreContent({ slide }: { slide: CoreSlide }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: '48px' }}>
-      <div style={{ fontSize: '80px', lineHeight: 1, color: 'rgba(251,191,36,0.3)', fontFamily: 'Georgia, serif', marginBottom: '8px' }}>
+      {/* 장식용 따옴표 — 크기를 줄이고 절대 위치로 처리하여 공간 낭비 제거 */}
+      <div style={{ fontSize: '52px', lineHeight: 1, color: 'rgba(251,191,36,0.25)', fontFamily: 'Georgia, serif', marginBottom: '4px', userSelect: 'none' }}>
         &ldquo;
       </div>
       {slide.quote && (
-        <p style={{ fontSize: 'clamp(18px, 3vw, 28px)', fontWeight: 600, color: '#fbbf24', lineHeight: 1.5, marginBottom: '28px', maxWidth: '700px', fontStyle: 'italic' }}>
+        <p style={{ ...KO_TEXT, fontSize: 'clamp(18px, 2.8vw, 26px)', fontWeight: 600, color: '#fbbf24', lineHeight: 1.6, marginBottom: '24px', maxWidth: '700px', fontStyle: 'italic' }}>
           {slide.quote}
         </p>
       )}
-      <h2 style={{ fontSize: 'clamp(20px, 3vw, 32px)', fontWeight: 700, color: '#fef3c7', marginBottom: '16px', lineHeight: 1.3 }}>
+      <h2 style={{ ...KO_TEXT, fontSize: 'clamp(20px, 2.8vw, 30px)', fontWeight: 700, color: '#fef3c7', marginBottom: '14px', lineHeight: 1.4 }}>
         {slide.title}
       </h2>
-      <p style={{ fontSize: '16px', color: 'rgba(253,230,138,0.75)', lineHeight: 1.8, maxWidth: '660px' }}>
+      <p style={{ ...KO_TEXT, fontSize: '17px', color: 'rgba(253,230,138,0.8)', lineHeight: 1.9, maxWidth: '660px' }}>
         {slide.content}
       </p>
     </div>
@@ -89,13 +96,13 @@ function CoreContent({ slide }: { slide: CoreSlide }) {
 function EmotionContent({ slide }: { slide: EmotionSlide }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: '48px' }}>
-      <h2 style={{ fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#ccfbf1', marginBottom: '20px', lineHeight: 1.3 }}>
+      <h2 style={{ ...KO_TEXT, fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#ccfbf1', marginBottom: '18px', lineHeight: 1.4 }}>
         {slide.title}
       </h2>
-      <p style={{ fontSize: '16px', color: 'rgba(153,246,228,0.8)', lineHeight: 1.8, maxWidth: '660px', marginBottom: '28px' }}>
+      <p style={{ ...KO_TEXT, fontSize: '17px', color: 'rgba(153,246,228,0.85)', lineHeight: 1.9, maxWidth: '660px', marginBottom: '24px' }}>
         {slide.content}
       </p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '32px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '28px' }}>
         {slide.keywords.map((keyword, i) => (
           <span
             key={i}
@@ -118,7 +125,7 @@ function EmotionContent({ slide }: { slide: EmotionSlide }) {
         <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.1em', color: 'rgba(94,234,212,0.6)', marginBottom: '10px' }}>
           생각해보기
         </div>
-        <p style={{ fontSize: '16px', color: '#99f6e4', lineHeight: 1.7, fontStyle: 'italic' }}>
+        <p style={{ ...KO_TEXT, fontSize: '17px', color: '#99f6e4', lineHeight: 1.8, fontStyle: 'italic' }}>
           {slide.reflectiveQuestion}
         </p>
       </div>
@@ -129,13 +136,13 @@ function EmotionContent({ slide }: { slide: EmotionSlide }) {
 function ActionContent({ slide }: { slide: ActionSlide }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: '48px' }}>
-      <h2 style={{ fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#d1fae5', marginBottom: '12px', lineHeight: 1.3 }}>
+      <h2 style={{ ...KO_TEXT, fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#d1fae5', marginBottom: '12px', lineHeight: 1.4 }}>
         {slide.title}
       </h2>
-      <p style={{ fontSize: '15px', color: 'rgba(167,243,208,0.7)', lineHeight: 1.7, maxWidth: '600px', marginBottom: '28px' }}>
+      <p style={{ ...KO_TEXT, fontSize: '16px', color: 'rgba(167,243,208,0.75)', lineHeight: 1.8, maxWidth: '600px', marginBottom: '24px' }}>
         {slide.content}
       </p>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
         {slide.actions.map((action, i) => (
           <div
             key={i}
@@ -152,7 +159,7 @@ function ActionContent({ slide }: { slide: ActionSlide }) {
             <span style={{ flexShrink: 0, width: '28px', height: '28px', borderRadius: '50%', background: 'rgba(34,197,94,0.2)', border: '1px solid rgba(34,197,94,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, color: '#4ade80' }}>
               {i + 1}
             </span>
-            <span style={{ fontSize: '15px', color: '#bbf7d0', lineHeight: 1.6, paddingTop: '4px' }}>
+            <span style={{ ...KO_TEXT, fontSize: '16px', color: '#bbf7d0', lineHeight: 1.7, paddingTop: '4px' }}>
               {action}
             </span>
           </div>
@@ -178,7 +185,7 @@ export default function SlideCard({ slide }: SlideCardProps) {
         position: 'relative',
       }}
     >
-      {/* Subtle noise texture overlay */}
+      {/* 미묘한 광택 오버레이 */}
       <div
         style={{
           position: 'absolute',
