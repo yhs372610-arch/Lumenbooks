@@ -27,11 +27,11 @@ interface BookSearchResult {
 }
 
 // Open Library API 호출 (무료, API 키 불필요)
-async function searchBooks(query: string): Promise<BookSearchResult[]> {
+async function searchBooks(query: string, signal: AbortSignal): Promise<BookSearchResult[]> {
   if (!query.trim()) return [];
   const q = encodeURIComponent(query);
   const url = `https://openlibrary.org/search.json?q=${q}&limit=5&fields=key,title,author_name,cover_i`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  const res = await fetch(url, { signal });
   if (!res.ok) return [];
   const data = (await res.json()) as {
     docs?: {
@@ -67,6 +67,8 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
 
   const { history, clearHistory } = useBookHistory();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 이전 API 요청을 취소하기 위한 AbortController
+  const abortRef = useRef<AbortController | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // 드롭다운 외부 클릭 시 닫기
@@ -94,13 +96,20 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
     }
 
     debounceRef.current = setTimeout(async () => {
+      // 이전 요청이 진행 중이면 취소
+      if (abortRef.current) abortRef.current.abort();
+      abortRef.current = new AbortController();
+      const signal = abortRef.current.signal;
+
       setIsSearching(true);
       try {
-        const results = await searchBooks(value);
+        const results = await searchBooks(value, signal);
         setSearchResults(results);
         setShowDropdown(results.length > 0);
-      } catch {
-        // 검색 실패 시 드롭다운 미표시
+      } catch (err) {
+        // 취소된 요청은 무시 (AbortError)
+        if ((err as Error).name === 'AbortError') return;
+        // 그 외 검색 실패 시 드롭다운 미표시
         setShowDropdown(false);
       } finally {
         setIsSearching(false);
