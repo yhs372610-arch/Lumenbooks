@@ -33,6 +33,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [shareToast, setShareToast] = useState(false); // 공유 URL 복사 완료 토스트
+  const [isSharing, setIsSharing] = useState(false);   // 공유 링크 생성 중 여부
   const [showBuyMenu, setShowBuyMenu] = useState(false); // 책 구매 드롭다운 표시 여부
   const slideRef = useRef<HTMLDivElement>(null);
   // PDF 렌더링용 숨겨진 컨테이너
@@ -129,18 +130,41 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
   };
 
   // 슬라이드 공유 URL 생성 후 클립보드 복사
+  // Upstash Redis에 저장 후 짧은 ID 기반 URL 반환 (?id=XXXXXXXX)
   const handleShare = async () => {
+    if (isSharing) return;
+    setIsSharing(true);
     try {
-      const encoded = encodeSummary(summary);
-      const url = `${window.location.origin}/book?s=${encoded}`;
-      await navigator.clipboard.writeText(url);
+      // 서버에 요약 저장 → 짧은 ID 수신
+      const res = await fetch('/api/share', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(summary),
+      });
+      const json = await res.json();
+      const url = `${window.location.origin}/book?id=${json.id}`;
+
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        // 클립보드 API 미지원 시 window.prompt로 대체
+        window.prompt('공유 링크를 복사하세요:', url);
+      }
       setShareToast(true);
       setTimeout(() => setShareToast(false), 2500);
     } catch {
-      // 클립보드 API 미지원 시 window.prompt로 대체
+      // 서버 저장 실패 시 기존 긴 URL 방식으로 폴백
       const encoded = encodeSummary(summary);
       const url = `${window.location.origin}/book?s=${encoded}`;
-      window.prompt('공유 링크를 복사하세요:', url);
+      try {
+        await navigator.clipboard.writeText(url);
+        setShareToast(true);
+        setTimeout(() => setShareToast(false), 2500);
+      } catch {
+        window.prompt('공유 링크를 복사하세요:', url);
+      }
+    } finally {
+      setIsSharing(false);
     }
   };
 
@@ -352,8 +376,9 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
           <div style={{ position: 'relative' }}>
             <button
               onClick={handleShare}
-              title="공유 링크 복사"
-              style={iconBtn(false)}
+              title={isSharing ? '링크 생성 중...' : '공유 링크 복사'}
+              disabled={isSharing}
+              style={iconBtn(isSharing)}
               onMouseEnter={(e) =>
                 (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')
               }

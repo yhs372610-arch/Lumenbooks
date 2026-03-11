@@ -102,12 +102,39 @@ export default function BookPage() {
   const [currentTitle, setCurrentTitle] = useState('');
   const { addToHistory } = useBookHistory();
 
-  // 마운트 시 URL의 ?s= 파라미터를 읽어 공유된 슬라이드 복원
+  // 마운트 시 URL 파라미터를 읽어 공유된 슬라이드 복원
+  // ?id=XXXXXXXX  → 새 방식: Redis에서 불러오기
+  // ?s=BASE64...  → 구 방식: URL 디코딩 (하위 호환)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+
+    // 새 방식: 짧은 ID로 서버에서 불러오기
+    const shareId = params.get('id');
+    if (shareId) {
+      setState('LOADING');
+      setCurrentTitle('공유된 슬라이드');
+      fetch(`/api/share/${shareId}`)
+        .then((r) => r.json())
+        .then((json) => {
+          if (json.success && json.data) {
+            setSummary(json.data);
+            setState('SLIDES');
+          } else {
+            setError('공유 링크가 만료되었거나 존재하지 않습니다.');
+            setState('INPUT');
+          }
+        })
+        .catch(() => {
+          setError('공유 링크를 불러오는 중 오류가 발생했습니다.');
+          setState('INPUT');
+        });
+      window.history.replaceState(null, '', '/book');
+      return;
+    }
+
+    // 구 방식: URL에 인코딩된 요약 데이터 (하위 호환)
     const encoded = params.get('s');
     if (!encoded) return;
-
     const decoded = decodeSummary(encoded);
     if (decoded) {
       setSummary(decoded);
