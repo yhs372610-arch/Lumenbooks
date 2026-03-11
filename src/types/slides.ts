@@ -41,6 +41,7 @@ export interface BookSummary {
   bookTitle: string;
   author: string;
   slides: Slide[];
+  coverImageUrl?: string; // 책 표지 이미지 URL (Google Books API)
 }
 
 export interface GenerateResponse {

@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import type {
   Slide,
   CoverSlide,
@@ -23,23 +24,36 @@ const KO_TEXT: React.CSSProperties = {
   overflowWrap: 'break-word',
 };
 
-function CoverContent({ slide }: { slide: CoverSlide }) {
+function CoverContent({ slide, coverImageUrl }: { slide: CoverSlide; coverImageUrl?: string }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100%', textAlign: 'center', padding: 'clamp(24px, 5vw, 48px)' }}>
-      <div style={{ marginBottom: '16px', fontSize: '13px', fontWeight: 600, letterSpacing: '0.1em', color: 'rgba(165,180,252,0.8)' }}>
+      {/* 책 표지 이미지 (있는 경우) */}
+      {coverImageUrl && (
+        <div style={{ marginBottom: '20px', boxShadow: '0 8px 32px rgba(0,0,0,0.5)', borderRadius: '6px', overflow: 'hidden', flexShrink: 0 }}>
+          <Image
+            src={coverImageUrl}
+            alt={`${slide.title} 표지`}
+            width={96}
+            height={140}
+            style={{ display: 'block', objectFit: 'cover' }}
+            unoptimized
+          />
+        </div>
+      )}
+      <div style={{ marginBottom: '12px', fontSize: '13px', fontWeight: 600, letterSpacing: '0.1em', color: 'rgba(165,180,252,0.8)' }}>
         책 요약
       </div>
-      <h1 style={{ ...KO_TEXT, fontSize: 'clamp(28px, 5vw, 52px)', fontWeight: 800, color: '#ffffff', lineHeight: 1.2, marginBottom: '20px', maxWidth: '700px' }}>
+      <h1 style={{ ...KO_TEXT, fontSize: 'clamp(24px, 4vw, 44px)', fontWeight: 800, color: '#ffffff', lineHeight: 1.2, marginBottom: '16px', maxWidth: '700px' }}>
         {slide.title}
       </h1>
-      <div style={{ width: '48px', height: '3px', background: 'rgba(165,180,252,0.6)', borderRadius: '2px', marginBottom: '20px' }} />
-      <div style={{ fontSize: '18px', color: 'rgba(199,210,254,0.9)', marginBottom: '24px', fontStyle: 'italic' }}>
+      <div style={{ width: '48px', height: '3px', background: 'rgba(165,180,252,0.6)', borderRadius: '2px', marginBottom: '16px' }} />
+      <div style={{ fontSize: '17px', color: 'rgba(199,210,254,0.9)', marginBottom: '18px', fontStyle: 'italic' }}>
         by {slide.author}
       </div>
-      <p style={{ ...KO_TEXT, fontSize: '17px', color: 'rgba(165,180,252,0.85)', maxWidth: '520px', lineHeight: 1.8 }}>
+      <p style={{ ...KO_TEXT, fontSize: '16px', color: 'rgba(165,180,252,0.85)', maxWidth: '520px', lineHeight: 1.8 }}>
         {slide.tagline}
       </p>
-      <p style={{ ...KO_TEXT, fontSize: '15px', color: 'rgba(165,180,252,0.55)', maxWidth: '560px', lineHeight: 1.8, marginTop: '16px' }}>
+      <p style={{ ...KO_TEXT, fontSize: '14px', color: 'rgba(165,180,252,0.55)', maxWidth: '560px', lineHeight: 1.8, marginTop: '14px' }}>
         {slide.content}
       </p>
     </div>
@@ -171,9 +185,10 @@ function ActionContent({ slide }: { slide: ActionSlide }) {
 
 interface SlideCardProps {
   slide: Slide;
+  coverImageUrl?: string; // 커버 슬라이드 전용 책 표지 이미지
 }
 
-export default function SlideCard({ slide }: SlideCardProps) {
+export default function SlideCard({ slide, coverImageUrl }: SlideCardProps) {
   return (
     <div
       style={{
@@ -196,7 +211,7 @@ export default function SlideCard({ slide }: SlideCardProps) {
       />
       {/* 내용이 많을 때 세로 스크롤 허용 — 가로 스와이프는 SlideViewer에서 처리 */}
       <div style={{ position: 'relative', width: '100%', height: '100%', overflowY: 'auto' }}>
-        {slide.type === 'cover' && <CoverContent slide={slide} />}
+        {slide.type === 'cover' && <CoverContent slide={slide} coverImageUrl={coverImageUrl} />}
         {slide.type === 'summary' && <SummaryContent slide={slide} />}
         {slide.type === 'core' && <CoreContent slide={slide} />}
         {slide.type === 'emotion' && <EmotionContent slide={slide} />}

@@ -3,7 +3,7 @@ export const runtime = 'edge';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { generateBookSummary, generateWithOpenAI } from '@/lib/gemini';
+import { generateBookSummary, generateWithOpenAI, fetchBookCover } from '@/lib/gemini';
 import { setBaseUrl } from '../_common/services';
 import type { GenerateResponse } from '@/types/slides';
 
@@ -35,7 +35,10 @@ export async function POST(req: NextRequest) {
   const { bookTitle } = parsed.data;
 
   try {
-    const data = await generateBookSummary(bookTitle);
+    const summary = await generateBookSummary(bookTitle);
+    // 책 표지 이미지를 병렬로 검색 (실패해도 요약 결과에 영향 없음)
+    const coverImageUrl = await fetchBookCover(summary.bookTitle, summary.author);
+    const data = coverImageUrl ? { ...summary, coverImageUrl } : summary;
     return NextResponse.json<GenerateResponse>({ success: true, data });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -44,7 +47,9 @@ export async function POST(req: NextRequest) {
     if (message.includes('429') || message.toLowerCase().includes('quota')) {
       if (process.env.OPENAI_API_KEY) {
         try {
-          const data = await generateWithOpenAI(bookTitle);
+          const summary = await generateWithOpenAI(bookTitle);
+          const coverImageUrl = await fetchBookCover(summary.bookTitle, summary.author);
+          const data = coverImageUrl ? { ...summary, coverImageUrl } : summary;
           return NextResponse.json<GenerateResponse>({ success: true, data });
         } catch (openaiError) {
           const openaiMsg = openaiError instanceof Error ? openaiError.message : String(openaiError);
@@ -70,10 +75,12 @@ export async function POST(req: NextRequest) {
     // Try OpenAI fallback for other Gemini errors if key is available
     if (process.env.OPENAI_API_KEY) {
       try {
-        const data = await generateWithOpenAI(bookTitle);
+        const summary = await generateWithOpenAI(bookTitle);
+        const coverImageUrl = await fetchBookCover(summary.bookTitle, summary.author);
+        const data = coverImageUrl ? { ...summary, coverImageUrl } : summary;
         return NextResponse.json<GenerateResponse>({ success: true, data });
       } catch {
-        // Fall through to generic error
+        // 제네릭 에러로 넘어감
       }
     }
 

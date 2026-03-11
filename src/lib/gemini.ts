@@ -1,6 +1,30 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import type { BookSummary, Slide } from '@/types/slides';
 
+// Google Books API로 책 표지 이미지 URL 검색 (실패 시 undefined 반환)
+export async function fetchBookCover(
+  bookTitle: string,
+  author: string
+): Promise<string | undefined> {
+  try {
+    const query = encodeURIComponent(`${bookTitle} ${author}`);
+    const res = await fetch(
+      `https://www.googleapis.com/books/v1/volumes?q=${query}&maxResults=1&fields=items(volumeInfo/imageLinks)`,
+      { signal: AbortSignal.timeout(3000) }
+    );
+    if (!res.ok) return undefined;
+    const data = (await res.json()) as {
+      items?: { volumeInfo?: { imageLinks?: { thumbnail?: string } } }[];
+    };
+    const thumbnail = data.items?.[0]?.volumeInfo?.imageLinks?.thumbnail;
+    if (!thumbnail) return undefined;
+    // HTTP → HTTPS 변환 및 줌 레벨 개선 (zoom=1 → zoom=2)
+    return thumbnail.replace('http://', 'https://').replace('zoom=1', 'zoom=2');
+  } catch {
+    return undefined;
+  }
+}
+
 const PROMPT = (bookTitle: string) => `당신은 책 요약 전문가입니다. "${bookTitle}" 책을 분석하여 한국어로 프레젠테이션 슬라이드 형태의 요약을 만들어주세요.
 
 모든 텍스트는 반드시 한국어로 작성하세요. 단, bookTitle과 author 필드는 원어를 유지해도 됩니다.

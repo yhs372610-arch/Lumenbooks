@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Download } from 'lucide-react';
+import { Download, Share2, FileDown, Check } from 'lucide-react';
 import type { BookSummary } from '@/types/slides';
 import SlideCard from './SlideCard';
+import { encodeSummary } from '@/lib/share';
 
 const variants = {
   enter: (direction: number) => ({
@@ -30,7 +31,11 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [shareToast, setShareToast] = useState(false); // 공유 URL 복사 완료 토스트
   const slideRef = useRef<HTMLDivElement>(null);
+  // PDF 렌더링용 숨겨진 컨테이너
+  const pdfContainerRef = useRef<HTMLDivElement>(null);
 
   const goNext = useCallback(() => {
     if (currentIndex < summary.slides.length - 1) {
@@ -77,7 +82,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
     try {
       const { toPng } = await import('html-to-image');
       const dataUrl = await toPng(slideRef.current, {
-        pixelRatio: 2, // 고해상도 저장
+        pixelRatio: 2,
         cacheBust: true,
       });
       const link = document.createElement('a');
@@ -91,7 +96,70 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
     }
   };
 
+  // 전체 슬라이드를 PDF로 내보내기
+  const handleExportPdf = async () => {
+    if (!pdfContainerRef.current || isExportingPdf) return;
+    setIsExportingPdf(true);
+    try {
+      const { toPng } = await import('html-to-image');
+      const { jsPDF } = await import('jspdf');
+
+      const slideEls = pdfContainerRef.current.children;
+      const pdf = new jsPDF({
+        orientation: 'landscape',
+        unit: 'px',
+        format: [1280, 720],
+        hotfixes: ['px_scaling'],
+      });
+
+      for (let i = 0; i < slideEls.length; i++) {
+        const el = slideEls[i] as HTMLElement;
+        const dataUrl = await toPng(el, { pixelRatio: 1.5, cacheBust: true });
+        if (i > 0) pdf.addPage([1280, 720], 'landscape');
+        pdf.addImage(dataUrl, 'PNG', 0, 0, 1280, 720);
+      }
+
+      pdf.save(`${summary.bookTitle}.pdf`);
+    } catch (err) {
+      console.error('PDF 내보내기 실패:', err);
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
+
+  // 슬라이드 공유 URL 생성 후 클립보드 복사
+  const handleShare = async () => {
+    try {
+      const encoded = encodeSummary(summary);
+      const url = `${window.location.origin}/book?s=${encoded}`;
+      await navigator.clipboard.writeText(url);
+      setShareToast(true);
+      setTimeout(() => setShareToast(false), 2500);
+    } catch {
+      // 클립보드 API 미지원 시 window.prompt로 대체
+      const encoded = encodeSummary(summary);
+      const url = `${window.location.origin}/book?s=${encoded}`;
+      window.prompt('공유 링크를 복사하세요:', url);
+    }
+  };
+
   const currentSlide = summary.slides[currentIndex];
+
+  // 아이콘 버튼 공통 스타일
+  const iconBtn = (active: boolean): React.CSSProperties => ({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '36px',
+    height: '36px',
+    borderRadius: '8px',
+    border: '1px solid rgba(255,255,255,0.15)',
+    background: active ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.06)',
+    color: active ? '#ffffff' : 'rgba(255,255,255,0.7)',
+    cursor: active ? 'wait' : 'pointer',
+    transition: 'all 0.2s',
+    position: 'relative',
+  });
 
   return (
     <div
@@ -140,35 +208,130 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
           {currentIndex + 1} / {summary.slides.length}
         </div>
 
-        {/* 오른쪽: 책 제목 + 저장 버튼 */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '13px', fontWeight: 500, maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {/* 오른쪽: 책 제목 + 액션 버튼들 */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <div
+            style={{
+              color: 'rgba(255,255,255,0.6)',
+              fontSize: '13px',
+              fontWeight: 500,
+              maxWidth: '120px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
             {summary.bookTitle}
           </div>
-          {/* 슬라이드 PNG 저장 버튼 */}
+
+          {/* 공유 버튼 */}
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={handleShare}
+              title="공유 링크 복사"
+              style={iconBtn(false)}
+              onMouseEnter={(e) =>
+                (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')
+              }
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')
+              }
+            >
+              {shareToast ? (
+                <Check style={{ width: '15px', height: '15px', color: '#4ade80' }} />
+              ) : (
+                <Share2 style={{ width: '15px', height: '15px' }} />
+              )}
+            </button>
+            {/* 복사 완료 토스트 */}
+            {shareToast && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '44px',
+                  right: 0,
+                  background: '#18181b',
+                  border: '1px solid rgba(255,255,255,0.15)',
+                  borderRadius: '8px',
+                  padding: '6px 12px',
+                  fontSize: '12px',
+                  color: '#4ade80',
+                  whiteSpace: 'nowrap',
+                  zIndex: 10,
+                }}
+              >
+                링크 복사됨!
+              </div>
+            )}
+          </div>
+
+          {/* 현재 슬라이드 PNG 저장 */}
           <button
             onClick={handleSave}
             disabled={isSaving}
-            title="이미지로 저장"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '36px',
-              height: '36px',
-              borderRadius: '8px',
-              border: '1px solid rgba(255,255,255,0.15)',
-              background: 'rgba(255,255,255,0.06)',
-              color: isSaving ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.7)',
-              cursor: isSaving ? 'wait' : 'pointer',
-              transition: 'all 0.2s',
-            }}
-            onMouseEnter={(e) => !isSaving && (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')}
-            onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')}
+            title="현재 슬라이드 이미지로 저장"
+            style={iconBtn(isSaving)}
+            onMouseEnter={(e) =>
+              !isSaving &&
+              (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')
+            }
           >
-            <Download style={{ width: '16px', height: '16px' }} />
+            <Download style={{ width: '15px', height: '15px' }} />
+          </button>
+
+          {/* 전체 슬라이드 PDF 내보내기 */}
+          <button
+            onClick={handleExportPdf}
+            disabled={isExportingPdf}
+            title="전체 슬라이드 PDF로 저장"
+            style={iconBtn(isExportingPdf)}
+            onMouseEnter={(e) =>
+              !isExportingPdf &&
+              (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')
+            }
+          >
+            <FileDown style={{ width: '15px', height: '15px' }} />
           </button>
         </div>
+      </div>
+
+      {/* PDF 생성용 숨겨진 렌더링 컨테이너 — 화면 밖에 고정 크기로 배치 */}
+      <div
+        ref={pdfContainerRef}
+        aria-hidden="true"
+        style={{
+          position: 'fixed',
+          left: '-9999px',
+          top: 0,
+          zIndex: -1,
+          pointerEvents: 'none',
+        }}
+      >
+        {summary.slides.map((slide) => (
+          <div
+            key={slide.id}
+            style={{
+              width: '1280px',
+              height: '720px',
+              position: 'relative',
+              overflow: 'hidden',
+              borderRadius: '0',
+            }}
+          >
+            <SlideCard
+              slide={slide}
+              coverImageUrl={
+                slide.type === 'cover' ? summary.coverImageUrl : undefined
+              }
+            />
+          </div>
+        ))}
       </div>
 
       {/* 슬라이드 영역 */}
@@ -189,7 +352,12 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
             style={{ position: 'absolute', inset: 0, padding: '0 16px 12px' }}
             ref={slideRef}
           >
-            <SlideCard slide={currentSlide} />
+            <SlideCard
+              slide={currentSlide}
+              coverImageUrl={
+                currentSlide.type === 'cover' ? summary.coverImageUrl : undefined
+              }
+            />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -214,7 +382,8 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
             borderRadius: '50%',
             border: '1px solid rgba(255,255,255,0.15)',
             background: currentIndex === 0 ? 'transparent' : 'rgba(255,255,255,0.08)',
-            color: currentIndex === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.8)',
+            color:
+              currentIndex === 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.8)',
             cursor: currentIndex === 0 ? 'not-allowed' : 'pointer',
             fontSize: '18px',
             display: 'flex',
@@ -239,7 +408,8 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
                 width: i === currentIndex ? '24px' : '8px',
                 height: '8px',
                 borderRadius: '4px',
-                background: i === currentIndex ? '#ffffff' : 'rgba(255,255,255,0.25)',
+                background:
+                  i === currentIndex ? '#ffffff' : 'rgba(255,255,255,0.25)',
                 border: 'none',
                 cursor: 'pointer',
                 padding: 0,
@@ -257,9 +427,16 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
             height: '44px',
             borderRadius: '50%',
             border: '1px solid rgba(255,255,255,0.15)',
-            background: currentIndex === summary.slides.length - 1 ? 'transparent' : 'rgba(255,255,255,0.08)',
-            color: currentIndex === summary.slides.length - 1 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.8)',
-            cursor: currentIndex === summary.slides.length - 1 ? 'not-allowed' : 'pointer',
+            background:
+              currentIndex === summary.slides.length - 1
+                ? 'transparent'
+                : 'rgba(255,255,255,0.08)',
+            color:
+              currentIndex === summary.slides.length - 1
+                ? 'rgba(255,255,255,0.2)'
+                : 'rgba(255,255,255,0.8)',
+            cursor:
+              currentIndex === summary.slides.length - 1 ? 'not-allowed' : 'pointer',
             fontSize: '18px',
             display: 'flex',
             alignItems: 'center',
@@ -270,6 +447,38 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
           →
         </button>
       </div>
+
+      {/* PDF 내보내기 진행 오버레이 */}
+      {isExportingPdf && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'rgba(0,0,0,0.7)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '12px',
+            zIndex: 100,
+          }}
+        >
+          <div
+            style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              border: '3px solid rgba(255,255,255,0.15)',
+              borderTopColor: '#ffffff',
+              animation: 'spin 0.8s linear infinite',
+            }}
+          />
+          <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '14px' }}>
+            PDF 생성 중...
+          </p>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      )}
     </div>
   );
 }

@@ -7,6 +7,7 @@ import type { GenerateResponse } from '@/types/slides';
 import BookInputForm from '@/components/lumen/BookInputForm';
 import SlideViewer from '@/components/lumen/SlideViewer';
 import { useBookHistory } from '@/hooks/useBookHistory';
+import { decodeSummary } from '@/lib/share';
 
 // 로딩 중 순서대로 표시할 단계 메시지
 const LOADING_STEPS = [
@@ -28,7 +29,7 @@ function LoadingState({ bookTitle }: { bookTitle: string }) {
     return () => clearInterval(stepTimer);
   }, []);
 
-  // 프로그레스 바를 10초 동안 90%까지 채움 (마지막 10%는 완료 시 채워짐)
+  // 프로그레스 바를 10초 동안 90%까지 채움
   useEffect(() => {
     const progressTimer = setInterval(() => {
       setProgress((p) => Math.min(p + 1, 90));
@@ -100,6 +101,19 @@ export default function BookPage() {
   const [currentTitle, setCurrentTitle] = useState('');
   const { addToHistory } = useBookHistory();
 
+  // 마운트 시 URL의 ?s= 파라미터를 읽어 공유된 슬라이드 복원
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const encoded = params.get('s');
+    if (!encoded) return;
+
+    const decoded = decodeSummary(encoded);
+    if (decoded) {
+      setSummary(decoded);
+      setState('SLIDES');
+    }
+  }, []);
+
   const handleSubmit = async (bookTitle: string) => {
     setState('LOADING');
     setCurrentTitle(bookTitle);
@@ -124,6 +138,9 @@ export default function BookPage() {
       addToHistory(bookTitle);
       setSummary(json.data);
       setState('SLIDES');
+
+      // URL에 ?s= 파라미터 없이 깔끔하게 유지 (공유는 SlideViewer에서 처리)
+      window.history.replaceState(null, '', '/book');
     } catch {
       setError('네트워크 오류가 발생했습니다. 다시 시도해주세요.');
       setState('INPUT');
@@ -134,6 +151,8 @@ export default function BookPage() {
     setState('INPUT');
     setSummary(null);
     setError(null);
+    // 슬라이드 뷰어 닫을 때 URL 파라미터 제거
+    window.history.replaceState(null, '', '/book');
   };
 
   if (state === 'SLIDES' && summary) {
