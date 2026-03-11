@@ -89,10 +89,12 @@ const PROMPT = (bookTitle: string, language: 'ko' | 'en' = 'ko') => {
   const safe = sanitizeForPrompt(bookTitle); // Prompt Injection 방어
   return `${L.instruction} Analyze "${safe}" and create a presentation-style summary.
 
+CRITICAL: The "author" field must be the REAL, ACTUAL author of this specific book. Do not confuse with other books that have similar titles or themes. If you are not certain about the author, use "Unknown" rather than guessing.
+
 Return only a JSON object with no markdown, no code fences, no explanation. Follow this exact structure:
 {
   "bookTitle": "book title (original language)",
-  "author": "author name",
+  "author": "REAL author name — must be accurate, not a guess",
   "slides": [
     {
       "id": "slide-1",
@@ -165,7 +167,8 @@ export async function generateBookSummary(bookTitle: string, language: 'ko' | 'e
     model: 'gemini-2.5-flash',
     generationConfig: {
       responseMimeType: 'application/json',
-      temperature: 0.7,
+      // 저자·제목 등 사실 정보의 정확도를 위해 낮은 온도 사용 (높을수록 창의적이지만 오류 증가)
+      temperature: 0.3,
     },
   });
 
@@ -209,7 +212,7 @@ export async function generateWithOpenAI(bookTitle: string, language: 'ko' | 'en
       },
     ],
     response_format: { type: 'json_object' },
-    temperature: 0.7,
+    temperature: 0.3,
   });
 
   const text = completion.choices[0]?.message?.content ?? '';
