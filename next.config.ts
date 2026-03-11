@@ -20,10 +20,10 @@ const securityHeaders = [
       // Next.js는 runtime에 unsafe-eval/inline 필요
       "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      // Google Books 표지 이미지 허용
-      "img-src 'self' https://books.google.com https://*.googleusercontent.com https://*.googleapis.com data: blob:",
-      // Google Books API + Gemini API 호출 허용
-      "connect-src 'self' https://www.googleapis.com https://generativelanguage.googleapis.com",
+      // 책 표지 이미지 허용 (Open Library + Google Books)
+      "img-src 'self' https://covers.openlibrary.org https://books.google.com https://*.googleusercontent.com https://*.googleapis.com data: blob:",
+      // Open Library API + Gemini API 호출 허용
+      "connect-src 'self' https://openlibrary.org https://www.googleapis.com https://generativelanguage.googleapis.com",
       "font-src 'self'",
       "frame-src 'none'",
       "object-src 'none'",

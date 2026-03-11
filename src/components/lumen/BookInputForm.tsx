@@ -18,7 +18,7 @@ interface BookInputFormProps {
 // 빠른 선택용 추천 책 목록
 const SUGGESTED = ['Atomic Habits', 'Deep Work', '사피엔스', '넛지'];
 
-// Google Books API 검색 결과 타입
+// 책 검색 결과 타입
 interface BookSearchResult {
   id: string;
   title: string;
@@ -26,29 +26,32 @@ interface BookSearchResult {
   thumbnail?: string;
 }
 
-// Google Books API 호출 (클라이언트 직접 호출 — 공개 API)
-async function searchGoogleBooks(query: string): Promise<BookSearchResult[]> {
+// Open Library API 호출 (무료, API 키 불필요)
+async function searchBooks(query: string): Promise<BookSearchResult[]> {
   if (!query.trim()) return [];
   const q = encodeURIComponent(query);
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=5&fields=items(id,volumeInfo/title,volumeInfo/authors,volumeInfo/imageLinks)`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+  const url = `https://openlibrary.org/search.json?q=${q}&limit=5&fields=key,title,author_name,cover_i`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
   if (!res.ok) return [];
   const data = (await res.json()) as {
-    items?: {
-      id: string;
-      volumeInfo?: {
-        title?: string;
-        authors?: string[];
-        imageLinks?: { smallThumbnail?: string; thumbnail?: string };
-      };
+    docs?: {
+      key: string;
+      title?: string;
+      author_name?: string[];
+      cover_i?: number;
     }[];
   };
-  return (data.items ?? []).map((item) => ({
-    id: item.id,
-    title: item.volumeInfo?.title ?? '',
-    authors: item.volumeInfo?.authors ?? [],
-    thumbnail: item.volumeInfo?.imageLinks?.smallThumbnail?.replace('http://', 'https://'),
-  }));
+  return (data.docs ?? [])
+    .filter((doc) => doc.title)
+    .map((doc) => ({
+      id: doc.key,
+      title: doc.title ?? '',
+      authors: doc.author_name ?? [],
+      // Open Library 표지 이미지 URL (S=소형, M=중형)
+      thumbnail: doc.cover_i
+        ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-S.jpg`
+        : undefined,
+    }));
 }
 
 export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProps) {
@@ -93,7 +96,7 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
     debounceRef.current = setTimeout(async () => {
       setIsSearching(true);
       try {
-        const results = await searchGoogleBooks(value);
+        const results = await searchBooks(value);
         setSearchResults(results);
         setShowDropdown(results.length > 0);
       } catch {
