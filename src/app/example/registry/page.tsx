@@ -1,8 +1,7 @@
 // Cloudflare Pages Edge Runtime 필수 설정
 export const runtime = 'edge';
 
-// fs 대신 prebuild 생성 JSON을 정적 import로 사용 (Edge Runtime 호환)
-import registryData from '../../../../public/generated/registry.json';
+import { headers } from 'next/headers';
 import { RegistryList } from "./registry-list";
 
 export interface ComponentMetadata {
@@ -20,8 +19,22 @@ interface RegistryEntry {
 }
 
 export default async function RegistryPage() {
-  // 정적으로 번들된 registry 데이터 사용
-  const registry = registryData as unknown as Record<string, RegistryEntry>;
+  // request origin을 헤더에서 추출하여 fetch URL 구성 (번들 크기 최적화)
+  const headersList = await headers();
+  const host = headersList.get('host') ?? 'localhost:3000';
+  const protocol = host.startsWith('localhost') ? 'http' : 'https';
+  const origin = `${protocol}://${host}`;
+
+  let registry: Record<string, RegistryEntry> = {};
+  try {
+    const res = await fetch(`${origin}/generated/registry.json`);
+    if (res.ok) {
+      registry = await res.json() as Record<string, RegistryEntry>;
+    }
+  } catch {
+    // 로드 실패 시 빈 목록 표시
+  }
+
   const components = Object.entries(registry).map(([id, entry]) => ({
     name: id,
     metadata: {

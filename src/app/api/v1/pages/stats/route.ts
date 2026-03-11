@@ -2,11 +2,13 @@
 export const runtime = 'edge';
 
 import { NextResponse } from "next/server";
-import { pageRegistryService } from "@/app/api/_common/services";
+import { pageRegistryService, setBaseUrl } from "@/app/api/_common/services";
 import { PAGE_QUERY_TIPS } from "@/app/api/_common/utils";
 import type { GetPagesStatsResponse, ErrorResponse } from "@/app/api/_common/types";
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(request.url).origin);
   try {
     const stats = await pageRegistryService.getStats();
 

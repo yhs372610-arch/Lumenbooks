@@ -6,6 +6,7 @@ import {
   registryService,
   searchService,
   pageRegistryService,
+  setBaseUrl,
 } from "@/app/api/_common/services";
 import type {
   GetComponentDetailsResponse,
@@ -17,6 +18,8 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(request.url).origin);
   try {
     const { id: componentId } = await params;
     const includeSimilar =

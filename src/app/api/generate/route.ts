@@ -4,6 +4,7 @@ export const runtime = 'edge';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { generateBookSummary, generateWithOpenAI } from '@/lib/gemini';
+import { setBaseUrl } from '../_common/services';
 import type { GenerateResponse } from '@/types/slides';
 
 const requestSchema = z.object({
@@ -11,6 +12,8 @@ const requestSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(req.url).origin);
   let body: unknown;
   try {
     body = await req.json();

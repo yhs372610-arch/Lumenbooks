@@ -1,6 +1,8 @@
 /**
  * 서비스 re-export
  */
+export { setBaseUrl, getBaseUrl } from "./base-url";
+
 export { registryService } from "./registry.service";
 export type { CategoryIndex, TagIndex } from "./registry.service";
 

@@ -2,7 +2,7 @@
 export const runtime = 'edge';
 
 import { NextRequest, NextResponse } from "next/server";
-import { registryService, codeReaderService } from "@/app/api/_common/services";
+import { registryService, codeReaderService, setBaseUrl } from "@/app/api/_common/services";
 import type {
   GetComponentCodeResponse,
   ErrorResponse,
@@ -12,6 +12,8 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(request.url).origin);
   try {
     const { id: componentId } = await params;
 

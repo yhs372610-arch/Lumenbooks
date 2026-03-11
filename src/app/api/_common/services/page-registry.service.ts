@@ -1,139 +1,116 @@
 /**
  * Page Registry Service
  * 페이지 레지스트리 데이터 관리 (Edge Runtime 호환)
- * fs 대신 빌드 시 번들링된 정적 JSON import 사용
+ * 정적 import 대신 fetch를 사용 - 대용량 JSON을 번들에 포함하지 않음
  */
 
-// 빌드 시 prebuild 스크립트가 생성한 정적 JSON 파일을 import
-import pageRegistryData from '../../../../../public/generated/page-registry.json';
-import pageIndexData from '../../../../../public/generated/page-index.json';
-import sectionToPageData from '../../../../../public/generated/section-to-page.json';
-import registryData from '../../../../../public/generated/registry.json';
-import type {
-  PageRegistryEntry,
-  ListPagesOptions,
-  RegistryEntry,
-} from "../types";
+import type { PageRegistryEntry, ListPagesOptions, RegistryEntry } from "../types";
+import { getBaseUrl } from './base-url';
 
 export type PageIndex = Record<string, string[]>;
 export type SectionToPageIndex = Record<string, string>;
 
+// Edge Worker 내 모듈 레벨 캐시
+let pageRegistryCache: Record<string, PageRegistryEntry> | null = null;
+let pageIndexCache: PageIndex | null = null;
+let sectionToPageCache: SectionToPageIndex | null = null;
+let sectionRegistryCache: Record<string, RegistryEntry> | null = null;
+
+async function loadPageRegistry(): Promise<Record<string, PageRegistryEntry>> {
+  if (pageRegistryCache) return pageRegistryCache;
+  const res = await fetch(`${getBaseUrl()}/generated/page-registry.json`);
+  pageRegistryCache = res.ok ? await res.json() as Record<string, PageRegistryEntry> : {};
+  return pageRegistryCache;
+}
+
+async function loadPageIndex(): Promise<PageIndex> {
+  if (pageIndexCache) return pageIndexCache;
+  const res = await fetch(`${getBaseUrl()}/generated/page-index.json`);
+  pageIndexCache = res.ok ? await res.json() as PageIndex : {};
+  return pageIndexCache;
+}
+
+async function loadSectionToPage(): Promise<SectionToPageIndex> {
+  if (sectionToPageCache) return sectionToPageCache;
+  const res = await fetch(`${getBaseUrl()}/generated/section-to-page.json`);
+  sectionToPageCache = res.ok ? await res.json() as SectionToPageIndex : {};
+  return sectionToPageCache;
+}
+
+async function loadSectionRegistry(): Promise<Record<string, RegistryEntry>> {
+  if (sectionRegistryCache) return sectionRegistryCache;
+  const res = await fetch(`${getBaseUrl()}/generated/registry.json`);
+  sectionRegistryCache = res.ok ? await res.json() as Record<string, RegistryEntry> : {};
+  return sectionRegistryCache;
+}
+
 class PageRegistryService {
-  /**
-   * 전체 페이지 레지스트리 반환
-   */
   async getPageRegistry(): Promise<Record<string, PageRegistryEntry>> {
-    return pageRegistryData as unknown as Record<string, PageRegistryEntry>;
+    return loadPageRegistry();
   }
 
-  /**
-   * ID로 특정 페이지 조회
-   */
   async getPage(id: string): Promise<PageRegistryEntry | undefined> {
-    return (pageRegistryData as unknown as Record<string, PageRegistryEntry>)[id];
+    const registry = await loadPageRegistry();
+    return registry[id];
   }
 
-  /**
-   * 전체 페이지 배열로 반환
-   */
   async getAllPages(): Promise<PageRegistryEntry[]> {
-    return Object.values(pageRegistryData as unknown as Record<string, PageRegistryEntry>);
+    const registry = await loadPageRegistry();
+    return Object.values(registry);
   }
 
-  /**
-   * 전체 페이지 ID 목록 반환
-   */
   async getAllPageIds(): Promise<string[]> {
-    return Object.keys(pageRegistryData as unknown as Record<string, PageRegistryEntry>);
+    const registry = await loadPageRegistry();
+    return Object.keys(registry);
   }
 
-  /**
-   * 페이지 인덱스 반환 (페이지 → 섹션 매핑)
-   */
   async getPageIndex(): Promise<PageIndex> {
-    return pageIndexData as unknown as PageIndex;
+    return loadPageIndex();
   }
 
-  /**
-   * 섹션 → 페이지 매핑 반환
-   */
   async getSectionToPageIndex(): Promise<SectionToPageIndex> {
-    return sectionToPageData as unknown as SectionToPageIndex;
+    return loadSectionToPage();
   }
 
-  /**
-   * 섹션의 상위 페이지 정보 반환
-   */
   async getParentPage(
     sectionId: string
   ): Promise<{ pageId: string; page: PageRegistryEntry; order: number } | null> {
-    const sectionToPage = sectionToPageData as unknown as SectionToPageIndex;
+    const sectionToPage = await loadSectionToPage();
     const pageId = sectionToPage[sectionId];
-
     if (!pageId) return null;
 
     const page = await this.getPage(pageId);
     if (!page) return null;
 
     const sectionRef = page.sections.find((s) => s.id === sectionId);
-    const order = sectionRef?.order ?? -1;
-
-    return { pageId, page, order };
+    return { pageId, page, order: sectionRef?.order ?? -1 };
   }
 
-  /**
-   * 레지스트리에서 섹션 컴포넌트 상세정보 반환
-   */
   async getSectionDetails(sectionId: string): Promise<RegistryEntry | undefined> {
-    return (registryData as unknown as Record<string, RegistryEntry>)[sectionId];
+    const registry = await loadSectionRegistry();
+    return registry[sectionId];
   }
 
-  /**
-   * 전체 페이지 수 반환
-   */
   async getTotalCount(): Promise<number> {
-    return Object.keys(pageRegistryData).length;
+    const registry = await loadPageRegistry();
+    return Object.keys(registry).length;
   }
 
-  /**
-   * 필터 및 페이지네이션이 적용된 페이지 목록 반환
-   */
   async listPages(
     options: ListPagesOptions = {}
   ): Promise<{ pages: PageRegistryEntry[]; total: number }> {
-    const {
-      pageType,
-      status,
-      language,
-      sortBy = "created_at",
-      sortOrder = "desc",
-      offset = 0,
-      limit = 20,
-    } = options;
+    const { pageType, status, language, sortBy = "created_at", sortOrder = "desc", offset = 0, limit = 20 } = options;
 
-    let pages = Object.values(pageRegistryData as unknown as Record<string, PageRegistryEntry>);
+    let pages = await this.getAllPages();
 
-    // pageType 필터
-    if (pageType) {
-      pages = pages.filter((p) => p.pageType === pageType);
-    }
-
-    // 상태 필터
-    if (status) {
-      pages = pages.filter((p) => p.status === status);
-    }
-
-    // 언어 필터
-    if (language) {
-      pages = pages.filter((p) => p.language === language);
-    }
+    if (pageType) pages = pages.filter((p) => p.pageType === pageType);
+    if (status) pages = pages.filter((p) => p.status === status);
+    if (language) pages = pages.filter((p) => p.language === language);
 
     const total = pages.length;
 
-    // 정렬
     pages.sort((a, b) => {
       let comparison = 0;
-
       if (sortBy === "created_at") {
         const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
         const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
@@ -141,23 +118,15 @@ class PageRegistryService {
       } else if (sortBy === "sections_count") {
         comparison = a.pageInfo.totalSections - b.pageInfo.totalSections;
       }
-
       return sortOrder === "desc" ? -comparison : comparison;
     });
 
-    // 페이지네이션 적용
-    const paginated = pages.slice(offset, offset + limit);
-
-    return { pages: paginated, total };
+    return { pages: pages.slice(offset, offset + limit), total };
   }
 
-  /**
-   * 섹션 구성 기반으로 유사 페이지 ID 목록 반환
-   */
   async findSimilarPages(pageId: string, limit = 3): Promise<string[]> {
-    const registry = pageRegistryData as unknown as Record<string, PageRegistryEntry>;
+    const registry = await loadPageRegistry();
     const page = registry[pageId];
-
     if (!page) return [];
 
     const pageCategories = new Set(page.sections.map((s) => s.category));
@@ -165,67 +134,35 @@ class PageRegistryService {
 
     for (const [id, candidate] of Object.entries(registry)) {
       if (id === pageId) continue;
-
       let score = 0;
-      const candidateCategories = new Set(
-        candidate.sections.map((s) => s.category)
-      );
-
-      // 섹션 카테고리 겹침 점수
+      const candidateCategories = new Set(candidate.sections.map((s) => s.category));
       for (const cat of candidateCategories) {
         if (pageCategories.has(cat)) score += 1;
       }
-
-      // 섹션 수 유사도 보너스
-      const sizeDiff = Math.abs(
-        page.pageInfo.totalSections - candidate.pageInfo.totalSections
-      );
+      const sizeDiff = Math.abs(page.pageInfo.totalSections - candidate.pageInfo.totalSections);
       if (sizeDiff <= 2) score += 1;
-
-      if (score > 0) {
-        candidates.push({ id, score });
-      }
+      if (score > 0) candidates.push({ id, score });
     }
 
     candidates.sort((a, b) => b.score - a.score);
     return candidates.slice(0, limit).map((c) => c.id);
   }
 
-  /**
-   * 페이지 통계 반환
-   */
-  async getStats(): Promise<{
-    totalPages: number;
-    totalSections: number;
-    avgSectionsPerPage: number;
-    sectionCategories: { category: string; count: number }[];
-    sources: { url: number; manual: number };
-  }> {
+  async getStats() {
     const pages = await this.getAllPages();
     const totalPages = pages.length;
 
     if (totalPages === 0) {
-      return {
-        totalPages: 0,
-        totalSections: 0,
-        avgSectionsPerPage: 0,
-        sectionCategories: [],
-        sources: { url: 0, manual: 0 },
-      };
+      return { totalPages: 0, totalSections: 0, avgSectionsPerPage: 0, sectionCategories: [], sources: { url: 0, manual: 0 } };
     }
 
-    const totalSections = pages.reduce(
-      (sum, p) => sum + p.pageInfo.totalSections,
-      0
-    );
+    const totalSections = pages.reduce((sum, p) => sum + p.pageInfo.totalSections, 0);
     const avgSectionsPerPage = Math.round((totalSections / totalPages) * 10) / 10;
 
-    // 섹션 카테고리별 카운트
     const categoryMap = new Map<string, number>();
     for (const page of pages) {
       for (const section of page.sections) {
-        const count = categoryMap.get(section.category) || 0;
-        categoryMap.set(section.category, count + 1);
+        categoryMap.set(section.category, (categoryMap.get(section.category) || 0) + 1);
       }
     }
 
@@ -233,32 +170,23 @@ class PageRegistryService {
       .map(([category, count]) => ({ category, count }))
       .sort((a, b) => b.count - a.count);
 
-    // 출처별 카운트
     const sources = { url: 0, manual: 0 };
     for (const page of pages) {
-      if (page.source?.type === "url") {
-        sources.url++;
-      } else {
-        sources.manual++;
-      }
+      if (page.source?.type === "url") sources.url++;
+      else sources.manual++;
     }
 
-    return {
-      totalPages,
-      totalSections,
-      avgSectionsPerPage,
-      sectionCategories,
-      sources,
-    };
+    return { totalPages, totalSections, avgSectionsPerPage, sectionCategories, sources };
   }
 
-  /**
-   * 레지스트리 초기화 여부 확인
-   */
   async isInitialized(): Promise<boolean> {
-    return Object.keys(pageRegistryData).length > 0;
+    try {
+      const registry = await loadPageRegistry();
+      return Object.keys(registry).length > 0;
+    } catch {
+      return false;
+    }
   }
 }
 
-// 싱글톤 인스턴스
 export const pageRegistryService = new PageRegistryService();

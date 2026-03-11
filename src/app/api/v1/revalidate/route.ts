@@ -9,6 +9,7 @@ import {
   PAGE_CACHE_TAGS,
   CACHE_TAGS,
 } from "@/app/api/_common/constants";
+import { setBaseUrl } from "@/app/api/_common/services";
 
 interface RevalidateRequest {
   target?: "all" | "components" | "pages" | string;
@@ -23,6 +24,8 @@ interface RevalidateRequest {
  * Authentication: Basic Auth (handled by middleware)
  */
 export async function POST(request: NextRequest) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(request.url).origin);
   try {
     const body: RevalidateRequest = await request.json().catch(() => ({}));
     const target = body.target || "all";

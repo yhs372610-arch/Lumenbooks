@@ -2,9 +2,11 @@
 export const runtime = 'edge';
 
 import { NextResponse } from "next/server";
-import { registryService } from "@/app/api/_common/services";
+import { registryService, setBaseUrl } from "@/app/api/_common/services";
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(request.url).origin);
   try {
     const allComponents = await registryService.getAllComponents();
     const count = allComponents.length;

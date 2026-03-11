@@ -2,7 +2,7 @@
 export const runtime = 'edge';
 
 import { NextRequest, NextResponse } from "next/server";
-import { searchService } from "@/app/api/_common/services";
+import { searchService, setBaseUrl } from "@/app/api/_common/services";
 import { getPreviewImageUrl } from "@/app/api/_common/utils";
 import type {
   SearchComponentsResponse,
@@ -10,6 +10,8 @@ import type {
 } from "@/app/api/_common/types";
 
 export async function GET(request: NextRequest) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(request.url).origin);
   try {
     const searchParams = request.nextUrl.searchParams;
     const query = searchParams.get("query") || "";

@@ -2,7 +2,7 @@
 export const runtime = 'edge';
 
 import { NextRequest, NextResponse } from "next/server";
-import { pageRegistryService } from "@/app/api/_common/services";
+import { pageRegistryService, setBaseUrl } from "@/app/api/_common/services";
 import {
   getPreviewImageUrl,
   pageNotFoundError,
@@ -19,6 +19,8 @@ interface RouteParams {
 }
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(request.url).origin);
   try {
     const { id: pageId } = await params;
     const searchParams = request.nextUrl.searchParams;

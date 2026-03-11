@@ -2,7 +2,7 @@
 export const runtime = 'edge';
 
 import { NextResponse } from "next/server";
-import { registryService, pageRegistryService } from "@/app/api/_common/services";
+import { registryService, pageRegistryService, setBaseUrl } from "@/app/api/_common/services";
 import type { GetFiltersResponse, ErrorResponse } from "@/app/api/_common/types";
 
 // Human-readable labels for categories
@@ -48,7 +48,9 @@ function toTitleCase(str: string): string {
     .join(" ");
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(request.url).origin);
   try {
     const [categoryIndex, tagIndex, components, pages] = await Promise.all([
       registryService.getCategoryIndex(),

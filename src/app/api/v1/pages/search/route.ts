@@ -2,11 +2,13 @@
 export const runtime = 'edge';
 
 import { NextRequest, NextResponse } from "next/server";
-import { pageSearchService } from "@/app/api/_common/services";
+import { pageSearchService, setBaseUrl } from "@/app/api/_common/services";
 import { getPagePreviewImageUrl } from "@/app/api/_common/utils";
 import type { SearchPagesResponse, ErrorResponse } from "@/app/api/_common/types";
 
 export async function GET(request: NextRequest) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(request.url).origin);
   try {
     const searchParams = request.nextUrl.searchParams;
 

@@ -2,11 +2,13 @@
 export const runtime = 'edge';
 
 import { NextRequest, NextResponse } from "next/server";
-import { registryService } from "@/app/api/_common/services";
+import { registryService, setBaseUrl } from "@/app/api/_common/services";
 import { CATEGORY_DESCRIPTIONS } from "@/app/api/_common/utils";
 import type { GetRegistryStatsResponse, ErrorResponse } from "@/app/api/_common/types";
 
 export async function GET(request: NextRequest) {
+  // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
+  setBaseUrl(new URL(request.url).origin);
   try {
     const includeExamples =
       request.nextUrl.searchParams.get("include_examples") !== "false";
