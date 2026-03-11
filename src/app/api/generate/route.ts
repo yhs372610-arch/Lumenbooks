@@ -4,16 +4,46 @@ export const runtime = 'edge';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { generateBookSummary, generateWithOpenAI, fetchBookCover } from '@/lib/gemini';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limiter';
 import { setBaseUrl } from '../_common/services';
 import type { GenerateResponse } from '@/types/slides';
 
+// IP당 1시간에 최대 10회 허용
+const RATE_LIMIT = 10;
+const RATE_WINDOW_MS = 60 * 60 * 1000;
+
 const requestSchema = z.object({
-  bookTitle: z.string().min(1).max(200),
+  bookTitle: z
+    .string()
+    .min(1, '책 제목을 입력해주세요.')
+    .max(200, '책 제목이 너무 깁니다. (최대 200자)')
+    // 프롬프트 인젝션 시도에 자주 쓰이는 패턴 차단
+    .refine(
+      (s) => !/[<>{}|\\^`]/.test(s),
+      '유효하지 않은 문자가 포함되어 있습니다.'
+    ),
   language: z.enum(['ko', 'en']).default('ko'),
   theme: z.enum(['cosmic', 'midnight', 'ocean', 'ember', 'sage']).default('cosmic'),
 });
 
 export async function POST(req: NextRequest) {
+  // ── Rate Limit 체크 ────────────────────────────────────────────────
+  const ip = getClientIp(req);
+  const rl = checkRateLimit(ip, RATE_LIMIT, RATE_WINDOW_MS);
+  if (!rl.allowed) {
+    return NextResponse.json<GenerateResponse>(
+      { success: false, error: `요청 한도를 초과했습니다. ${rl.resetInSec}초 후 다시 시도해주세요.` },
+      {
+        status: 429,
+        headers: {
+          'Retry-After': String(rl.resetInSec),
+          'X-RateLimit-Limit': String(RATE_LIMIT),
+          'X-RateLimit-Remaining': '0',
+        },
+      }
+    );
+  }
+
   // Edge Runtime에서 서비스가 사용할 baseUrl 초기화
   setBaseUrl(new URL(req.url).origin);
   let body: unknown;

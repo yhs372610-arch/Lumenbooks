@@ -1,6 +1,21 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import type { BookSummary, Slide } from '@/types/slides';
 
+/**
+ * 사용자 입력을 프롬프트에 삽입하기 전 정제 — Prompt Injection 방어
+ * - 큰따옴표: JSON 구조 탈출 시도 차단
+ * - 개행 문자: 프롬프트 구조 변조 차단
+ * - 길이 제한: 이중 안전망
+ */
+function sanitizeForPrompt(input: string): string {
+  return input
+    .replace(/"/g, "'")        // " → ' (JSON 구조 탈출 방지)
+    .replace(/[\n\r\t]/g, ' ') // 개행/탭 → 공백
+    .replace(/[\\`]/g, '')     // 백슬래시·백틱 제거
+    .trim()
+    .slice(0, 200);
+}
+
 // Google Books API로 책 표지 이미지 URL 검색 (실패 시 undefined 반환)
 export async function fetchBookCover(
   bookTitle: string,
@@ -71,7 +86,8 @@ const LANG_CONFIG = {
 
 const PROMPT = (bookTitle: string, language: 'ko' | 'en' = 'ko') => {
   const L = LANG_CONFIG[language];
-  return `${L.instruction} Analyze "${bookTitle}" and create a presentation-style summary.
+  const safe = sanitizeForPrompt(bookTitle); // Prompt Injection 방어
+  return `${L.instruction} Analyze "${safe}" and create a presentation-style summary.
 
 Return only a JSON object with no markdown, no code fences, no explanation. Follow this exact structure:
 {
