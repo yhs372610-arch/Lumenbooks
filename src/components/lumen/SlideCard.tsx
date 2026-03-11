@@ -25,7 +25,7 @@ const KO_TEXT: React.CSSProperties = {
 
 function CoverContent({ slide }: { slide: CoverSlide }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', textAlign: 'center', padding: '48px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', textAlign: 'center', padding: 'clamp(24px, 5vw, 48px)' }}>
       <div style={{ marginBottom: '16px', fontSize: '13px', fontWeight: 600, letterSpacing: '0.1em', color: 'rgba(165,180,252,0.8)' }}>
         책 요약
       </div>
@@ -48,7 +48,7 @@ function CoverContent({ slide }: { slide: CoverSlide }) {
 
 function SummaryContent({ slide }: { slide: SummarySlide }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: '48px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
       {slide.chapterLabel && (
         <div style={{ marginBottom: '16px' }}>
           <span style={{ display: 'inline-block', padding: '4px 12px', borderRadius: '9999px', border: '1px solid rgba(148,163,184,0.3)', fontSize: '12px', fontWeight: 600, letterSpacing: '0.1em', color: 'rgba(148,163,184,0.9)', textTransform: 'uppercase' }}>
@@ -73,7 +73,7 @@ function SummaryContent({ slide }: { slide: SummarySlide }) {
 
 function CoreContent({ slide }: { slide: CoreSlide }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: '48px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
       {/* 장식용 따옴표 — 크기를 줄이고 절대 위치로 처리하여 공간 낭비 제거 */}
       <div style={{ fontSize: '52px', lineHeight: 1, color: 'rgba(251,191,36,0.25)', fontFamily: 'Georgia, serif', marginBottom: '4px', userSelect: 'none' }}>
         &ldquo;
@@ -95,7 +95,7 @@ function CoreContent({ slide }: { slide: CoreSlide }) {
 
 function EmotionContent({ slide }: { slide: EmotionSlide }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: '48px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
       <h2 style={{ ...KO_TEXT, fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#ccfbf1', marginBottom: '18px', lineHeight: 1.4 }}>
         {slide.title}
       </h2>
@@ -135,7 +135,7 @@ function EmotionContent({ slide }: { slide: EmotionSlide }) {
 
 function ActionContent({ slide }: { slide: ActionSlide }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: '48px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
       <h2 style={{ ...KO_TEXT, fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#d1fae5', marginBottom: '12px', lineHeight: 1.4 }}>
         {slide.title}
       </h2>

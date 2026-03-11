@@ -1,21 +1,50 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { BookSummary, BookPageState } from '@/types/slides';
 import type { GenerateResponse } from '@/types/slides';
 import BookInputForm from '@/components/lumen/BookInputForm';
 import SlideViewer from '@/components/lumen/SlideViewer';
+import { useBookHistory } from '@/hooks/useBookHistory';
 
-function LoadingState() {
+// 로딩 중 순서대로 표시할 단계 메시지
+const LOADING_STEPS = [
+  '책 정보를 분석하는 중...',
+  '핵심 내용을 추출하는 중...',
+  '슬라이드를 구성하는 중...',
+  '마무리 작업 중...',
+];
+
+function LoadingState({ bookTitle }: { bookTitle: string }) {
+  const [stepIndex, setStepIndex] = useState(0);
+  const [progress, setProgress] = useState(0);
+
+  // 2.5초마다 다음 단계로 넘어감
+  useEffect(() => {
+    const stepTimer = setInterval(() => {
+      setStepIndex((i) => Math.min(i + 1, LOADING_STEPS.length - 1));
+    }, 2500);
+    return () => clearInterval(stepTimer);
+  }, []);
+
+  // 프로그레스 바를 10초 동안 90%까지 채움 (마지막 10%는 완료 시 채워짐)
+  useEffect(() => {
+    const progressTimer = setInterval(() => {
+      setProgress((p) => Math.min(p + 1, 90));
+    }, 100);
+    return () => clearInterval(progressTimer);
+  }, []);
+
   return (
     <motion.div
       key="loading"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="flex flex-col items-center justify-center gap-6"
+      className="flex w-full max-w-sm flex-col items-center gap-6 text-center"
     >
+      {/* 바운스 애니메이션 */}
       <div className="flex gap-2">
         {[0, 1, 2].map((i) => (
           <motion.div
@@ -31,7 +60,35 @@ function LoadingState() {
           />
         ))}
       </div>
-      <p className="text-muted-foreground text-sm">AI가 분석 중입니다...</p>
+
+      {/* 책 제목 */}
+      <div className="space-y-1">
+        <p className="text-base font-semibold text-foreground">
+          &ldquo;{bookTitle}&rdquo;
+        </p>
+        {/* 단계별 메시지 전환 애니메이션 */}
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={stepIndex}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.3 }}
+            className="text-sm text-muted-foreground"
+          >
+            {LOADING_STEPS[stepIndex]}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+
+      {/* 프로그레스 바 */}
+      <div className="w-full rounded-full bg-muted h-1.5 overflow-hidden">
+        <motion.div
+          className="h-full rounded-full bg-primary"
+          style={{ width: `${progress}%` }}
+          transition={{ duration: 0.1 }}
+        />
+      </div>
     </motion.div>
   );
 }
@@ -40,9 +97,12 @@ export default function BookPage() {
   const [state, setState] = useState<BookPageState>('INPUT');
   const [summary, setSummary] = useState<BookSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [currentTitle, setCurrentTitle] = useState('');
+  const { addToHistory } = useBookHistory();
 
   const handleSubmit = async (bookTitle: string) => {
     setState('LOADING');
+    setCurrentTitle(bookTitle);
     setError(null);
 
     try {
@@ -60,6 +120,8 @@ export default function BookPage() {
         return;
       }
 
+      // 성공 시 히스토리에 저장
+      addToHistory(bookTitle);
       setSummary(json.data);
       setState('SLIDES');
     } catch {
@@ -97,7 +159,7 @@ export default function BookPage() {
             <BookInputForm onSubmit={handleSubmit} />
           </motion.div>
         )}
-        {state === 'LOADING' && <LoadingState />}
+        {state === 'LOADING' && <LoadingState bookTitle={currentTitle} />}
       </AnimatePresence>
     </div>
   );

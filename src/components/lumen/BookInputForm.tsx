@@ -4,16 +4,21 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, History, X } from 'lucide-react';
+import { useBookHistory } from '@/hooks/useBookHistory';
 
 interface BookInputFormProps {
   onSubmit: (bookTitle: string) => void;
   isLoading?: boolean;
 }
 
+// 빠른 선택용 추천 책 목록
+const SUGGESTED = ['Atomic Habits', 'Deep Work', '사피엔스', '넛지'];
+
 export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProps) {
   const [bookTitle, setBookTitle] = useState('');
   const [error, setError] = useState('');
+  const { history, clearHistory } = useBookHistory();
 
   const handleSubmit = () => {
     const trimmed = bookTitle.trim();
@@ -31,6 +36,12 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') handleSubmit();
+  };
+
+  // 책 제목 클릭 시 입력창에 채우기
+  const selectTitle = (title: string) => {
+    setBookTitle(title);
+    setError('');
   };
 
   return (
@@ -54,6 +65,7 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
           </p>
         </div>
 
+        {/* 입력창 + 버튼 */}
         <div className="flex w-full flex-col gap-3">
           <div className="flex w-full gap-2">
             <Input
@@ -82,20 +94,51 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
           )}
         </div>
 
+        {/* 추천 책 빠른 선택 */}
         <div className="flex flex-wrap justify-center gap-2">
-          {['Atomic Habits', 'Deep Work', '사피엔스', '넛지'].map((title) => (
+          {SUGGESTED.map((title) => (
             <button
               key={title}
-              onClick={() => {
-                setBookTitle(title);
-                setError('');
-              }}
+              onClick={() => selectTitle(title)}
               className="rounded-full border border-border px-3 py-1 text-xs text-muted-foreground transition-colors hover:border-primary/50 hover:text-foreground"
             >
               {title}
             </button>
           ))}
         </div>
+
+        {/* 최근 검색 히스토리 */}
+        {history.length > 0 && (
+          <div className="w-full">
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <History className="size-3.5" />
+                최근 요약한 책
+              </div>
+              <button
+                onClick={clearHistory}
+                className="flex items-center gap-1 text-xs text-muted-foreground/60 transition-colors hover:text-muted-foreground"
+              >
+                <X className="size-3" />
+                전체 삭제
+              </button>
+            </div>
+            <div className="flex flex-col gap-1">
+              {history.map((item) => (
+                <button
+                  key={item.savedAt}
+                  onClick={() => selectTitle(item.title)}
+                  className="flex w-full items-center justify-between rounded-lg border border-border px-3 py-2 text-sm transition-colors hover:border-primary/40 hover:bg-primary/5 text-left"
+                >
+                  <span className="font-medium text-foreground">{item.title}</span>
+                  <span className="text-xs text-muted-foreground/60 ml-2 shrink-0">
+                    {new Date(item.savedAt).toLocaleDateString('ko-KR', { month: 'short', day: 'numeric' })}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </motion.div>
   );

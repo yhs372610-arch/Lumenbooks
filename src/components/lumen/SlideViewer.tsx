@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Download } from 'lucide-react';
 import type { BookSummary } from '@/types/slides';
 import SlideCard from './SlideCard';
 
@@ -28,6 +29,8 @@ interface SlideViewerProps {
 export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(0);
+  const [isSaving, setIsSaving] = useState(false);
+  const slideRef = useRef<HTMLDivElement>(null);
 
   const goNext = useCallback(() => {
     if (currentIndex < summary.slides.length - 1) {
@@ -53,7 +56,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
     return () => window.removeEventListener('keydown', handleKey);
   }, [goNext, goPrev, onClose]);
 
-  const touchStartX = { current: 0 };
+  const touchStartX = useRef(0);
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     touchStartX.current = e.touches[0].clientX;
@@ -64,6 +67,27 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
     if (Math.abs(delta) > 50) {
       if (delta > 0) goNext();
       else goPrev();
+    }
+  };
+
+  // 현재 슬라이드를 PNG로 저장
+  const handleSave = async () => {
+    if (!slideRef.current || isSaving) return;
+    setIsSaving(true);
+    try {
+      const { toPng } = await import('html-to-image');
+      const dataUrl = await toPng(slideRef.current, {
+        pixelRatio: 2, // 고해상도 저장
+        cacheBust: true,
+      });
+      const link = document.createElement('a');
+      link.download = `${summary.bookTitle}-${currentIndex + 1}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('슬라이드 저장 실패:', err);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -80,13 +104,13 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
         zIndex: 50,
       }}
     >
-      {/* Top bar */}
+      {/* 상단 바 */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '16px 24px',
+          padding: '16px 20px',
           flexShrink: 0,
         }}
       >
@@ -111,17 +135,45 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
         >
           ← 새 책 검색
         </button>
+
         <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '13px' }}>
           {currentIndex + 1} / {summary.slides.length}
         </div>
-        <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '13px', fontWeight: 500, maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {summary.bookTitle}
+
+        {/* 오른쪽: 책 제목 + 저장 버튼 */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ color: 'rgba(255,255,255,0.6)', fontSize: '13px', fontWeight: 500, maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {summary.bookTitle}
+          </div>
+          {/* 슬라이드 PNG 저장 버튼 */}
+          <button
+            onClick={handleSave}
+            disabled={isSaving}
+            title="이미지로 저장"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              borderRadius: '8px',
+              border: '1px solid rgba(255,255,255,0.15)',
+              background: 'rgba(255,255,255,0.06)',
+              color: isSaving ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.7)',
+              cursor: isSaving ? 'wait' : 'pointer',
+              transition: 'all 0.2s',
+            }}
+            onMouseEnter={(e) => !isSaving && (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')}
+            onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')}
+          >
+            <Download style={{ width: '16px', height: '16px' }} />
+          </button>
         </div>
       </div>
 
-      {/* Slide area */}
+      {/* 슬라이드 영역 */}
       <div
-        style={{ flex: 1, position: 'relative', overflow: 'hidden', padding: '0 24px 16px' }}
+        style={{ flex: 1, position: 'relative', overflow: 'hidden', padding: '0 16px 12px' }}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
@@ -134,21 +186,22 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
             animate="center"
             exit="exit"
             transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
-            style={{ position: 'absolute', inset: 0, padding: '0 24px 16px' }}
+            style={{ position: 'absolute', inset: 0, padding: '0 16px 12px' }}
+            ref={slideRef}
           >
             <SlideCard slide={currentSlide} />
           </motion.div>
         </AnimatePresence>
       </div>
 
-      {/* Bottom navigation */}
+      {/* 하단 네비게이션 */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '24px',
-          padding: '16px 24px 24px',
+          gap: '20px',
+          padding: '12px 20px 20px',
           flexShrink: 0,
         }}
       >
@@ -173,7 +226,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
           ←
         </button>
 
-        {/* Dot indicators */}
+        {/* 도트 인디케이터 */}
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           {summary.slides.map((_, i) => (
             <button
