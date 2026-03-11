@@ -17,7 +17,7 @@ export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems = [
-    { href: '#how-it-works', label: '사용 방법' },
+    { href: '/how-to-use', label: '사용 방법' },
     { href: '/book', label: '무료 체험' },
   ];
 
