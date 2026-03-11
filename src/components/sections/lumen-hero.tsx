@@ -1,11 +1,177 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, BookOpen, Sparkles } from "lucide-react";
 
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Section } from "../ui/section";
+
+// 히어로 목업에 표시할 샘플 슬라이드 데이터
+const MOCK_SLIDES = [
+  {
+    type: "cover",
+    gradient: "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)",
+    label: "책 요약",
+    title: "Atomic Habits",
+    subtitle: "by James Clear",
+    desc: "작은 습관의 힘 — 매일 1%의 개선이 쌓여 인생을 바꾸는 결과로 이어진다.",
+    labelColor: "rgba(165,180,252,0.8)",
+    titleColor: "#ffffff",
+    subtitleColor: "rgba(199,210,254,0.8)",
+    descColor: "rgba(165,180,252,0.65)",
+    dividerColor: "rgba(165,180,252,0.5)",
+  },
+  {
+    type: "core",
+    gradient: "linear-gradient(135deg, #1c1500 0%, #3d3000 100%)",
+    label: "핵심 개념",
+    title: "1% 법칙",
+    subtitle: null,
+    desc: "매일 1%씩 나아지면 1년 후 37배 성장한다. 작은 변화가 복리처럼 쌓인다.",
+    labelColor: "rgba(251,191,36,0.7)",
+    titleColor: "#fbbf24",
+    subtitleColor: null,
+    descColor: "rgba(253,230,138,0.75)",
+    dividerColor: "rgba(251,191,36,0.4)",
+  },
+  {
+    type: "action",
+    gradient: "linear-gradient(135deg, #052e16 0%, #166534 100%)",
+    label: "실천 방법",
+    title: "오늘부터 시작하기",
+    subtitle: null,
+    desc: "아주 작은 습관 하나를 정하고 매일 2분만 실천해보세요.",
+    labelColor: "rgba(74,222,128,0.7)",
+    titleColor: "#d1fae5",
+    subtitleColor: null,
+    descColor: "rgba(167,243,208,0.8)",
+    dividerColor: "rgba(34,197,94,0.4)",
+  },
+];
+
+// 자동 슬라이드 목업 컴포넌트
+function HeroSlideMockup() {
+  const [current, setCurrent] = useState(0);
+
+  // 3초마다 자동으로 다음 슬라이드로 넘김
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrent((i) => (i + 1) % MOCK_SLIDES.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const slide = MOCK_SLIDES[current];
+
+  return (
+    <div className="animate-appear rounded-2xl shadow-2xl shadow-primary/20 opacity-0 delay-700 overflow-hidden">
+      {/* 슬라이드 콘텐츠 */}
+      <div
+        style={{
+          background: slide.gradient,
+          padding: "40px 32px",
+          minHeight: "320px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+          gap: "16px",
+          transition: "background 0.5s ease",
+        }}
+      >
+        <div
+          style={{
+            fontSize: "11px",
+            fontWeight: 600,
+            letterSpacing: "0.15em",
+            textTransform: "uppercase",
+            color: slide.labelColor,
+          }}
+        >
+          {slide.label}
+        </div>
+        <BookOpen
+          style={{ color: slide.labelColor, width: "20px", height: "20px" }}
+        />
+        <h3
+          style={{
+            fontSize: "28px",
+            fontWeight: 800,
+            color: slide.titleColor,
+            lineHeight: 1.2,
+            margin: 0,
+            transition: "color 0.3s",
+          }}
+        >
+          {slide.title}
+        </h3>
+        <div
+          style={{
+            width: "40px",
+            height: "2px",
+            background: slide.dividerColor,
+            borderRadius: "1px",
+          }}
+        />
+        {slide.subtitle && (
+          <div
+            style={{
+              fontSize: "14px",
+              color: slide.subtitleColor!,
+              fontStyle: "italic",
+            }}
+          >
+            {slide.subtitle}
+          </div>
+        )}
+        <p
+          style={{
+            fontSize: "13px",
+            color: slide.descColor,
+            maxWidth: "340px",
+            lineHeight: 1.7,
+            margin: 0,
+          }}
+        >
+          {slide.desc}
+        </p>
+      </div>
+
+      {/* 슬라이드 하단 네비게이션 점 */}
+      <div
+        style={{
+          background: "#09090b",
+          padding: "14px 20px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "8px",
+        }}
+      >
+        {MOCK_SLIDES.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => setCurrent(i)}
+            style={{
+              width: i === current ? "20px" : "7px",
+              height: "7px",
+              borderRadius: "4px",
+              background:
+                i === current ? "#ffffff" : "rgba(255,255,255,0.2)",
+              border: "none",
+              cursor: "pointer",
+              padding: 0,
+              transition: "all 0.3s ease",
+            }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default function LumenHero() {
   return (
@@ -30,16 +196,18 @@ export default function LumenHero() {
               </span>
             </Badge>
 
-            <h1 className="animate-appear text-balance text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+            {/* text-balance 제거 후 자연스러운 줄바꿈 적용 */}
+            <h1 className="animate-appear text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
               책 한 권을{" "}
-              <span className="bg-gradient-to-r from-primary via-primary to-blue-400 bg-clip-text text-transparent">
+              <span className="inline-block bg-gradient-to-r from-primary via-primary to-blue-400 bg-clip-text text-transparent">
                 슬라이드로 요약
               </span>
             </h1>
 
-            <p className="animate-appear max-w-xl text-balance text-sm text-muted-foreground opacity-0 delay-100 sm:text-base">
-              책 제목만 입력하면 AI가 핵심 내용을 아름다운 슬라이드로 정리해드립니다.
-              핵심 인사이트, 주요 개념, 실천 방법을 10초 만에 확인하세요.
+            <p className="animate-appear max-w-xl text-sm text-muted-foreground opacity-0 delay-100 sm:text-base">
+              책 제목만 입력하면 AI가 핵심 내용을 아름다운 슬라이드로
+              정리해드립니다. 핵심 인사이트, 주요 개념, 실천 방법을 10초 만에
+              확인하세요.
             </p>
 
             <div className="animate-appear flex flex-wrap items-center gap-3 opacity-0 delay-300">
@@ -59,7 +227,7 @@ export default function LumenHero() {
                 className="rounded-full border-border px-6 py-3 text-sm font-medium hover:border-primary/50 hover:bg-primary/5"
                 asChild
               >
-                <a href="#how-it-works">사용 방법 보기</a>
+                <Link href="/how-to-use">사용 방법 보기</Link>
               </Button>
             </div>
 
@@ -88,71 +256,13 @@ export default function LumenHero() {
             </div>
           </div>
 
-          {/* Right: Slide Mockup */}
+          {/* Right: Slide Mockup (자동 슬라이드) */}
           <div className="flex-1">
             <div className="relative">
               <div className="absolute inset-0 -z-10 blur-3xl">
                 <div className="h-full w-full bg-[radial-gradient(circle_at_top,_rgba(99,102,241,0.25),_transparent_60%),_radial-gradient(circle_at_bottom,_rgba(79,70,229,0.2),_transparent_55%)]" />
               </div>
-
-              <div className="animate-appear rounded-2xl shadow-2xl shadow-primary/20 opacity-0 delay-700 overflow-hidden">
-                {/* Mock Slide - Atomic Habits Cover */}
-                <div
-                  style={{
-                    background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
-                    padding: '40px 32px',
-                    minHeight: '320px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    textAlign: 'center',
-                    gap: '16px',
-                  }}
-                >
-                  <div style={{ fontSize: '11px', fontWeight: 600, letterSpacing: '0.15em', textTransform: 'uppercase', color: 'rgba(165,180,252,0.8)' }}>
-                    책 요약
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '4px' }}>
-                    <BookOpen style={{ color: 'rgba(165,180,252,0.7)', width: '20px', height: '20px' }} />
-                  </div>
-                  <h3 style={{ fontSize: '28px', fontWeight: 800, color: '#ffffff', lineHeight: 1.2, margin: 0 }}>
-                    Atomic Habits
-                  </h3>
-                  <div style={{ width: '40px', height: '2px', background: 'rgba(165,180,252,0.5)', borderRadius: '1px' }} />
-                  <div style={{ fontSize: '14px', color: 'rgba(199,210,254,0.8)', fontStyle: 'italic' }}>
-                    by James Clear
-                  </div>
-                  <p style={{ fontSize: '13px', color: 'rgba(165,180,252,0.65)', maxWidth: '340px', lineHeight: 1.7, margin: 0 }}>
-                    작은 습관의 힘 — 매일 1%의 개선이 쌓여 인생을 바꾸는 결과로 이어진다.
-                  </p>
-                </div>
-
-                {/* Mock slide nav */}
-                <div
-                  style={{
-                    background: '#09090b',
-                    padding: '14px 20px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                  }}
-                >
-                  {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-                    <div
-                      key={i}
-                      style={{
-                        width: i === 0 ? '20px' : '7px',
-                        height: '7px',
-                        borderRadius: '4px',
-                        background: i === 0 ? '#ffffff' : 'rgba(255,255,255,0.2)',
-                        transition: 'all 0.3s',
-                      }}
-                    />
-                  ))}
-                </div>
-              </div>
+              <HeroSlideMockup />
             </div>
           </div>
         </div>
