@@ -9,7 +9,7 @@ const LOGIN_WINDOW_MS = 10 * 60 * 1000;
 export async function POST(req: NextRequest) {
   // Brute-force 방어 Rate Limit
   const ip = getClientIp(req);
-  const rl = checkRateLimit(`login:${ip}`, LOGIN_LIMIT, LOGIN_WINDOW_MS);
+  const rl = await checkRateLimit(`login:${ip}`, LOGIN_LIMIT, LOGIN_WINDOW_MS);
   if (!rl.allowed) {
     return NextResponse.json(
       { success: false, error: `로그인 시도가 너무 많습니다. ${rl.resetInSec}초 후 다시 시도해주세요.` },

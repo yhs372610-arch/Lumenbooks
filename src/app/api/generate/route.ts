@@ -29,7 +29,7 @@ const requestSchema = z.object({
 export async function POST(req: NextRequest) {
   // ── Rate Limit 체크 ────────────────────────────────────────────────
   const ip = getClientIp(req);
-  const rl = checkRateLimit(ip, RATE_LIMIT, RATE_WINDOW_MS);
+  const rl = await checkRateLimit(ip, RATE_LIMIT, RATE_WINDOW_MS);
   if (!rl.allowed) {
     return NextResponse.json<GenerateResponse>(
       { success: false, error: `요청 한도를 초과했습니다. ${rl.resetInSec}초 후 다시 시도해주세요.` },

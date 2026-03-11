@@ -1,17 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  getMaintenanceState,
-  setMaintenanceEnabled,
-} from '@/lib/maintenance-state';
+import { getMaintenanceStatus, setMaintenanceEnabled } from '@/lib/maintenance-state';
 
-// 미들웨어에서 인증이 이미 완료된 상태로 호출됨
-
-/** 현재 점검 모드 상태 조회 */
 export async function GET() {
-  return NextResponse.json({ success: true, data: getMaintenanceState() });
+  const status = await getMaintenanceStatus();
+  return NextResponse.json({ success: true, data: status });
 }
 
-/** 점검 모드 토글 */
 export async function POST(req: NextRequest) {
   let body: { enabled?: boolean; reason?: string };
   try {
@@ -21,13 +15,18 @@ export async function POST(req: NextRequest) {
   }
 
   const { enabled = false, reason } = body;
-  setMaintenanceEnabled(enabled, reason);
+  await setMaintenanceEnabled(enabled, reason);
+  const status = await getMaintenanceStatus();
 
   return NextResponse.json({
     success: true,
-    data: getMaintenanceState(),
-    note: enabled
-      ? '인메모리 점검 모드가 활성화되었습니다. 영구 적용을 위해서는 MAINTENANCE_MODE=true 환경변수를 설정하세요.'
+    data: status,
+    note: status.upstashConfigured
+      ? enabled
+        ? 'Upstash KV에 저장되었습니다. 모든 서버 인스턴스에 30초 내 반영됩니다.'
+        : 'Upstash KV에서 해제되었습니다.'
+      : enabled
+      ? '인메모리에만 저장됩니다. 영구 적용은 MAINTENANCE_MODE=true 환경변수를 사용하세요.'
       : '인메모리 점검 모드가 해제되었습니다.',
   });
 }

@@ -8,9 +8,11 @@ interface SystemStatus {
   apiKeys: { gemini: boolean; openai: boolean; upstash: boolean };
   auth: { adminConfigured: boolean; secretConfigured: boolean; apiV1Configured: boolean };
   maintenance: {
-    envVar: boolean;
-    inMemory: boolean;
     active: boolean;
+    envVar: boolean;
+    kvEnabled: boolean;
+    inMemory: boolean;
+    upstashConfigured: boolean;
     enabledAt: string | null;
     reason: string;
   };
@@ -245,8 +247,10 @@ export default function AdminPage() {
               <div style={{ fontSize: '11px', color: 'rgba(244,244,245,0.4)', marginTop: '2px' }}>
                 {status?.maintenance.envVar
                   ? '환경변수(MAINTENANCE_MODE=true)로 활성화됨'
+                  : status?.maintenance.kvEnabled
+                  ? `Upstash KV 토글로 활성화됨 (${status.maintenance.enabledAt ? new Date(status.maintenance.enabledAt).toLocaleString('ko-KR') : ''})`
                   : status?.maintenance.inMemory
-                  ? `인메모리 토글로 활성화됨 (${status.maintenance.enabledAt ? new Date(status.maintenance.enabledAt).toLocaleString('ko-KR') : ''})`
+                  ? `인메모리 토글로 활성화됨 (서버 재시작 시 초기화)`
                   : '모든 사용자 접근 허용 중'}
               </div>
             </div>
