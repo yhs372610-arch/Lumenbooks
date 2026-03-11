@@ -25,7 +25,7 @@ const KO_TEXT: React.CSSProperties = {
 
 function CoverContent({ slide }: { slide: CoverSlide }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', textAlign: 'center', padding: 'clamp(24px, 5vw, 48px)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100%', textAlign: 'center', padding: 'clamp(24px, 5vw, 48px)' }}>
       <div style={{ marginBottom: '16px', fontSize: '13px', fontWeight: 600, letterSpacing: '0.1em', color: 'rgba(165,180,252,0.8)' }}>
         책 요약
       </div>
@@ -48,7 +48,7 @@ function CoverContent({ slide }: { slide: CoverSlide }) {
 
 function SummaryContent({ slide }: { slide: SummarySlide }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
       {slide.chapterLabel && (
         <div style={{ marginBottom: '16px' }}>
           <span style={{ display: 'inline-block', padding: '4px 12px', borderRadius: '9999px', border: '1px solid rgba(148,163,184,0.3)', fontSize: '12px', fontWeight: 600, letterSpacing: '0.1em', color: 'rgba(148,163,184,0.9)', textTransform: 'uppercase' }}>
@@ -56,14 +56,14 @@ function SummaryContent({ slide }: { slide: SummarySlide }) {
           </span>
         </div>
       )}
-      <h2 style={{ ...KO_TEXT, fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#f1f5f9', marginBottom: '20px', lineHeight: 1.4 }}>
+      <h2 style={{ ...KO_TEXT, fontSize: 'clamp(18px, 3.5vw, 36px)', fontWeight: 700, color: '#f1f5f9', marginBottom: '16px', lineHeight: 1.4 }}>
         {slide.title}
       </h2>
-      <p style={{ ...KO_TEXT, fontSize: '17px', color: 'rgba(148,163,184,0.9)', lineHeight: 1.9, maxWidth: '680px', marginBottom: slide.quote ? '28px' : '0' }}>
+      <p style={{ ...KO_TEXT, fontSize: 'clamp(14px, 3.5vw, 17px)', color: 'rgba(148,163,184,0.9)', lineHeight: 1.75, maxWidth: '680px', marginBottom: slide.quote ? '20px' : '0' }}>
         {slide.content}
       </p>
       {slide.quote && (
-        <blockquote style={{ ...KO_TEXT, borderLeft: '3px solid rgba(148,163,184,0.4)', paddingLeft: '20px', margin: '0', color: 'rgba(148,163,184,0.7)', fontStyle: 'italic', fontSize: '16px', lineHeight: 1.8 }}>
+        <blockquote style={{ ...KO_TEXT, borderLeft: '3px solid rgba(148,163,184,0.4)', paddingLeft: '16px', margin: '0', color: 'rgba(148,163,184,0.7)', fontStyle: 'italic', fontSize: 'clamp(13px, 3vw, 16px)', lineHeight: 1.7 }}>
           &ldquo;{slide.quote}&rdquo;
         </blockquote>
       )}
@@ -73,7 +73,7 @@ function SummaryContent({ slide }: { slide: SummarySlide }) {
 
 function CoreContent({ slide }: { slide: CoreSlide }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
       {/* 장식용 따옴표 — 크기를 줄이고 절대 위치로 처리하여 공간 낭비 제거 */}
       <div style={{ fontSize: '52px', lineHeight: 1, color: 'rgba(251,191,36,0.25)', fontFamily: 'Georgia, serif', marginBottom: '4px', userSelect: 'none' }}>
         &ldquo;
@@ -86,7 +86,7 @@ function CoreContent({ slide }: { slide: CoreSlide }) {
       <h2 style={{ ...KO_TEXT, fontSize: 'clamp(20px, 2.8vw, 30px)', fontWeight: 700, color: '#fef3c7', marginBottom: '14px', lineHeight: 1.4 }}>
         {slide.title}
       </h2>
-      <p style={{ ...KO_TEXT, fontSize: '17px', color: 'rgba(253,230,138,0.8)', lineHeight: 1.9, maxWidth: '660px' }}>
+      <p style={{ ...KO_TEXT, fontSize: 'clamp(14px, 3.5vw, 17px)', color: 'rgba(253,230,138,0.8)', lineHeight: 1.75, maxWidth: '660px' }}>
         {slide.content}
       </p>
     </div>
@@ -95,14 +95,14 @@ function CoreContent({ slide }: { slide: CoreSlide }) {
 
 function EmotionContent({ slide }: { slide: EmotionSlide }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
-      <h2 style={{ ...KO_TEXT, fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#ccfbf1', marginBottom: '18px', lineHeight: 1.4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
+      <h2 style={{ ...KO_TEXT, fontSize: 'clamp(18px, 3.5vw, 36px)', fontWeight: 700, color: '#ccfbf1', marginBottom: '14px', lineHeight: 1.4 }}>
         {slide.title}
       </h2>
-      <p style={{ ...KO_TEXT, fontSize: '17px', color: 'rgba(153,246,228,0.85)', lineHeight: 1.9, maxWidth: '660px', marginBottom: '24px' }}>
+      <p style={{ ...KO_TEXT, fontSize: 'clamp(14px, 3.5vw, 17px)', color: 'rgba(153,246,228,0.85)', lineHeight: 1.75, maxWidth: '660px', marginBottom: '18px' }}>
         {slide.content}
       </p>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginBottom: '28px' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '18px' }}>
         {slide.keywords.map((keyword, i) => (
           <span
             key={i}
@@ -125,7 +125,7 @@ function EmotionContent({ slide }: { slide: EmotionSlide }) {
         <div style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.1em', color: 'rgba(94,234,212,0.6)', marginBottom: '10px' }}>
           생각해보기
         </div>
-        <p style={{ ...KO_TEXT, fontSize: '17px', color: '#99f6e4', lineHeight: 1.8, fontStyle: 'italic' }}>
+        <p style={{ ...KO_TEXT, fontSize: 'clamp(14px, 3.5vw, 17px)', color: '#99f6e4', lineHeight: 1.7, fontStyle: 'italic' }}>
           {slide.reflectiveQuestion}
         </p>
       </div>
@@ -135,11 +135,11 @@ function EmotionContent({ slide }: { slide: EmotionSlide }) {
 
 function ActionContent({ slide }: { slide: ActionSlide }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', height: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
-      <h2 style={{ ...KO_TEXT, fontSize: 'clamp(22px, 3.5vw, 36px)', fontWeight: 700, color: '#d1fae5', marginBottom: '12px', lineHeight: 1.4 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '100%', padding: 'clamp(24px, 5vw, 48px)' }}>
+      <h2 style={{ ...KO_TEXT, fontSize: 'clamp(18px, 3.5vw, 36px)', fontWeight: 700, color: '#d1fae5', marginBottom: '10px', lineHeight: 1.4 }}>
         {slide.title}
       </h2>
-      <p style={{ ...KO_TEXT, fontSize: '16px', color: 'rgba(167,243,208,0.75)', lineHeight: 1.8, maxWidth: '600px', marginBottom: '24px' }}>
+      <p style={{ ...KO_TEXT, fontSize: 'clamp(13px, 3.5vw, 16px)', color: 'rgba(167,243,208,0.75)', lineHeight: 1.7, maxWidth: '600px', marginBottom: '18px' }}>
         {slide.content}
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -159,7 +159,7 @@ function ActionContent({ slide }: { slide: ActionSlide }) {
             <span style={{ flexShrink: 0, width: '28px', height: '28px', borderRadius: '50%', background: 'rgba(34,197,94,0.2)', border: '1px solid rgba(34,197,94,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700, color: '#4ade80' }}>
               {i + 1}
             </span>
-            <span style={{ ...KO_TEXT, fontSize: '16px', color: '#bbf7d0', lineHeight: 1.7, paddingTop: '4px' }}>
+            <span style={{ ...KO_TEXT, fontSize: 'clamp(13px, 3.5vw, 16px)', color: '#bbf7d0', lineHeight: 1.6, paddingTop: '4px' }}>
               {action}
             </span>
           </div>
@@ -194,7 +194,8 @@ export default function SlideCard({ slide }: SlideCardProps) {
           pointerEvents: 'none',
         }}
       />
-      <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {/* 내용이 많을 때 세로 스크롤 허용 — 가로 스와이프는 SlideViewer에서 처리 */}
+      <div style={{ position: 'relative', width: '100%', height: '100%', overflowY: 'auto' }}>
         {slide.type === 'cover' && <CoverContent slide={slide} />}
         {slide.type === 'summary' && <SummaryContent slide={slide} />}
         {slide.type === 'core' && <CoreContent slide={slide} />}
