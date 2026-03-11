@@ -1,0 +1,29 @@
+{
+  "name": "Lumen Books",
+  "url": "https://lumenbooks.ai",
+  "getStartedUrl": "https://lumenbooks.ai/book",
+  "ogImage": "https://lumenbooks.ai/og.jpg",
+  "shortDescription": "AI가 만드는 아름다운 책 요약 슬라이드",
+  "description": "책 제목만 입력하면 AI가 핵심 내용을 슬라이드로 정리해드립니다. 핵심 인사이트, 주요 개념, 실천 방법을 10초 만에 확인하세요.",
+  "links": {
+    "twitter": "https://twitter.com/lumenbooks_ai",
+    "github": "https://github.com/lumenbooks/lumenbooks",
+    "email": "hello@lumenbooks.ai"
+  },
+  "pricing": {
+    "pro": "https://lumenbooks.ai/pricing/pro",
+    "team": "https://lumenbooks.ai/pricing/team"
+  },
+  "stats": {
+    "figma": 0,
+    "github": 0,
+    "cli": 0,
+    "total": "1000+",
+    "updated": "11 Mar 2026",
+    "sections": 0,
+    "illustrations": 0,
+    "animations": 0,
+    "appTemplates": 0,
+    "websiteTemplates": 0
+  }
+}

@@ -2,6 +2,8 @@
 
 # dependencies
 /node_modules
+/screenshot-server/node_modules
+/screenshots
 /.pnp
 .pnp.*
 .yarn/*
@@ -36,6 +38,37 @@ yarn-error.log*
 # vercel
 .vercel
 
+# EasyNext
+.easynext
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+
+# START Ruler Generated Files
+/.codex/config.json
+/.codex/config.json.bak
+/.codex/config.toml
+/.codex/config.toml.bak
+/.cursor/mcp.json
+/.cursor/mcp.json.bak
+/.cursor/rules/ruler_cursor_instructions.mdc
+/.cursor/rules/ruler_cursor_instructions.mdc.bak
+/.mcp.json
+/.mcp.json.bak
+/AGENTS.md
+/AGENTS.md.bak
+/CLAUDE.md
+/CLAUDE.md.bak
+# END Ruler Generated Files
+
+.playwright-mcp/*
+
+logs/*
+dist
+public/generated
+
+# shadcn registry (auto-generated)
+registry.json
+public/r/

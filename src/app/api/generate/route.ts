@@ -1,0 +1,79 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { generateBookSummary, generateWithOpenAI } from '@/lib/gemini';
+import type { GenerateResponse } from '@/types/slides';
+
+const requestSchema = z.object({
+  bookTitle: z.string().min(1).max(200),
+});
+
+export async function POST(req: NextRequest) {
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json<GenerateResponse>(
+      { success: false, error: '잘못된 요청입니다.' },
+      { status: 400 }
+    );
+  }
+
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json<GenerateResponse>(
+      { success: false, error: '책 제목을 올바르게 입력해주세요.' },
+      { status: 400 }
+    );
+  }
+
+  const { bookTitle } = parsed.data;
+
+  try {
+    const data = await generateBookSummary(bookTitle);
+    return NextResponse.json<GenerateResponse>({ success: true, data });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+
+    // Handle Gemini 429 rate limit
+    if (message.includes('429') || message.toLowerCase().includes('quota')) {
+      if (process.env.OPENAI_API_KEY) {
+        try {
+          const data = await generateWithOpenAI(bookTitle);
+          return NextResponse.json<GenerateResponse>({ success: true, data });
+        } catch (openaiError) {
+          const openaiMsg = openaiError instanceof Error ? openaiError.message : String(openaiError);
+          return NextResponse.json<GenerateResponse>(
+            { success: false, error: `OpenAI 폴백 실패: ${openaiMsg}` },
+            { status: 502 }
+          );
+        }
+      }
+      return NextResponse.json<GenerateResponse>(
+        { success: false, error: '잠시 후 다시 시도해주세요. (API 한도 초과)' },
+        { status: 429 }
+      );
+    }
+
+    if (message.includes('GEMINI_API_KEY is not configured')) {
+      return NextResponse.json<GenerateResponse>(
+        { success: false, error: 'API 키가 설정되지 않았습니다. .env.local에 GEMINI_API_KEY를 추가해주세요.' },
+        { status: 503 }
+      );
+    }
+
+    // Try OpenAI fallback for other Gemini errors if key is available
+    if (process.env.OPENAI_API_KEY) {
+      try {
+        const data = await generateWithOpenAI(bookTitle);
+        return NextResponse.json<GenerateResponse>({ success: true, data });
+      } catch {
+        // Fall through to generic error
+      }
+    }
+
+    return NextResponse.json<GenerateResponse>(
+      { success: false, error: `요약 생성에 실패했습니다: ${message}` },
+      { status: 500 }
+    );
+  }
+}

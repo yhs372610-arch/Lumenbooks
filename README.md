@@ -1,36 +1,22 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Monet.Design
 
-## Getting Started
+![Components](https://img.shields.io/endpoint?url=https://registry.monet.design/api/v1/badge)
+[![E2E Tests](https://img.shields.io/badge/e2e_tests-61_passed-brightgreen)](./e2e)
+[![Vitest](https://img.shields.io/badge/tested_with-vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
-First, run the development server:
+![Monet Design](https://www.monet.design/opengraph-image.png)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+The open-source mobbin successor.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+[`Monet.Design`](https://www.monet.design/) is an open-source registry of 600+ high-quality React UI components. Search, preview, and install hero sections, pricing tables, testimonials, bios, and more.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Why Monet?
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Open source first**: Explore, reuse, and contribute freely.
+- **540+ curated components**: 14+ categories covering landing, marketing, and dashboard patterns.
+- **Next.js & TypeScript ready**: Accessible, production-grade patterns built for modern stacks.
 
-## Learn More
+## Quick Start & Contributing
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for setup instructions and contribution guidelines.
