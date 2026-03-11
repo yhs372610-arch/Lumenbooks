@@ -1,24 +1,116 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { motion } from 'framer-motion';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { BookOpen, History, X } from 'lucide-react';
+import { BookOpen, History, X, Search, Loader2 } from 'lucide-react';
 import { useBookHistory } from '@/hooks/useBookHistory';
+import { THEME_META, type ThemeName } from '@/lib/themes';
+import type { Language } from '@/types/slides';
 
 interface BookInputFormProps {
-  onSubmit: (bookTitle: string) => void;
+  onSubmit: (bookTitle: string, options: { theme: ThemeName; language: Language }) => void;
   isLoading?: boolean;
 }
 
 // 빠른 선택용 추천 책 목록
 const SUGGESTED = ['Atomic Habits', 'Deep Work', '사피엔스', '넛지'];
 
+// Google Books API 검색 결과 타입
+interface BookSearchResult {
+  id: string;
+  title: string;
+  authors: string[];
+  thumbnail?: string;
+}
+
+// Google Books API 호출 (클라이언트 직접 호출 — 공개 API)
+async function searchGoogleBooks(query: string): Promise<BookSearchResult[]> {
+  if (!query.trim()) return [];
+  const q = encodeURIComponent(query);
+  const url = `https://www.googleapis.com/books/v1/volumes?q=${q}&maxResults=5&fields=items(id,volumeInfo/title,volumeInfo/authors,volumeInfo/imageLinks)`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(4000) });
+  if (!res.ok) return [];
+  const data = (await res.json()) as {
+    items?: {
+      id: string;
+      volumeInfo?: {
+        title?: string;
+        authors?: string[];
+        imageLinks?: { smallThumbnail?: string; thumbnail?: string };
+      };
+    }[];
+  };
+  return (data.items ?? []).map((item) => ({
+    id: item.id,
+    title: item.volumeInfo?.title ?? '',
+    authors: item.volumeInfo?.authors ?? [],
+    thumbnail: item.volumeInfo?.imageLinks?.smallThumbnail?.replace('http://', 'https://'),
+  }));
+}
+
 export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProps) {
   const [bookTitle, setBookTitle] = useState('');
   const [error, setError] = useState('');
+  const [selectedTheme, setSelectedTheme] = useState<ThemeName>('cosmic');
+  const [selectedLanguage, setSelectedLanguage] = useState<Language>('ko');
+
+  // 검색 드롭다운 상태
+  const [searchResults, setSearchResults] = useState<BookSearchResult[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+
   const { history, clearHistory } = useBookHistory();
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // 드롭다운 외부 클릭 시 닫기
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // 입력 변경 시 Google Books 검색 (디바운스 300ms)
+  const handleInputChange = useCallback((value: string) => {
+    setBookTitle(value);
+    if (error) setError('');
+
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
+    if (!value.trim() || value.trim().length < 2) {
+      setShowDropdown(false);
+      setSearchResults([]);
+      return;
+    }
+
+    debounceRef.current = setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const results = await searchGoogleBooks(value);
+        setSearchResults(results);
+        setShowDropdown(results.length > 0);
+      } catch {
+        // 검색 실패 시 드롭다운 미표시
+        setShowDropdown(false);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 300);
+  }, [error]);
+
+  // 검색 결과 책 선택
+  const selectBook = (title: string) => {
+    setBookTitle(title);
+    setShowDropdown(false);
+    setError('');
+  };
 
   const handleSubmit = () => {
     const trimmed = bookTitle.trim();
@@ -31,17 +123,20 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
       return;
     }
     setError('');
-    onSubmit(trimmed);
+    setShowDropdown(false);
+    onSubmit(trimmed, { theme: selectedTheme, language: selectedLanguage });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') handleSubmit();
+    if (e.key === 'Escape') setShowDropdown(false);
   };
 
-  // 책 제목 클릭 시 입력창에 채우기
+  // 제목 클릭 시 입력창에 채우기
   const selectTitle = (title: string) => {
     setBookTitle(title);
     setError('');
+    setShowDropdown(false);
   };
 
   return (
@@ -65,26 +160,72 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
           </p>
         </div>
 
-        {/* 입력창 + 버튼 */}
+        {/* 입력창 + 검색 드롭다운 */}
         <div className="flex w-full flex-col gap-3">
-          <div className="flex w-full gap-2">
-            <Input
-              value={bookTitle}
-              onChange={(e) => {
-                setBookTitle(e.target.value);
-                if (error) setError('');
-              }}
-              onKeyDown={handleKeyDown}
-              placeholder="예: Atomic Habits, 원칙, 사피엔스..."
-              className="flex-1 text-base"
-              disabled={isLoading}
-              autoFocus
-            />
+          <div className="relative flex w-full gap-2" ref={containerRef}>
+            <div className="relative flex-1">
+              <Input
+                value={bookTitle}
+                onChange={(e) => handleInputChange(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onFocus={() => searchResults.length > 0 && setShowDropdown(true)}
+                placeholder="예: Atomic Habits, 원칙, 사피엔스..."
+                className="flex-1 text-base pr-8"
+                disabled={isLoading}
+                autoFocus
+              />
+              {/* 검색 중 로딩 인디케이터 */}
+              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground">
+                {isSearching ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : bookTitle ? (
+                  <Search className="size-4 opacity-40" />
+                ) : null}
+              </div>
+
+              {/* 검색 결과 드롭다운 */}
+              {showDropdown && searchResults.length > 0 && (
+                <div className="absolute top-full left-0 right-0 mt-1 z-50 rounded-lg border border-border bg-background shadow-lg overflow-hidden">
+                  {searchResults.map((book) => (
+                    <button
+                      key={book.id}
+                      onMouseDown={(e) => { e.preventDefault(); selectBook(book.title); }}
+                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-primary/5 transition-colors border-b border-border/50 last:border-0"
+                    >
+                      {/* 책 표지 썸네일 */}
+                      <div className="shrink-0 w-8 h-11 rounded overflow-hidden bg-muted flex items-center justify-center">
+                        {book.thumbnail ? (
+                          <Image
+                            src={book.thumbnail}
+                            alt={book.title}
+                            width={32}
+                            height={44}
+                            className="object-cover w-full h-full"
+                            unoptimized
+                          />
+                        ) : (
+                          <BookOpen className="size-4 text-muted-foreground" />
+                        )}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium text-foreground truncate">{book.title}</div>
+                        {book.authors.length > 0 && (
+                          <div className="text-xs text-muted-foreground truncate">
+                            {book.authors.slice(0, 2).join(', ')}
+                          </div>
+                        )}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <Button
               onClick={handleSubmit}
               disabled={isLoading || !bookTitle.trim()}
               size="default"
-              className="px-6"
+              className="px-6 shrink-0"
             >
               요약하기
             </Button>
@@ -92,6 +233,68 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
           {error && (
             <p className="text-sm text-destructive text-left">{error}</p>
           )}
+        </div>
+
+        {/* ── 옵션 영역 ────────────────────────────────────── */}
+        <div className="flex w-full flex-col gap-4">
+
+          {/* 요약 언어 선택 */}
+          <div className="flex w-full items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">요약 언어</span>
+            <div className="flex rounded-lg border border-border overflow-hidden">
+              {(['ko', 'en'] as Language[]).map((lang) => (
+                <button
+                  key={lang}
+                  onClick={() => setSelectedLanguage(lang)}
+                  className="px-3 py-1.5 text-xs font-medium transition-colors"
+                  style={{
+                    background: selectedLanguage === lang ? 'hsl(var(--primary))' : 'transparent',
+                    color: selectedLanguage === lang ? 'hsl(var(--primary-foreground))' : 'hsl(var(--muted-foreground))',
+                  }}
+                >
+                  {lang === 'ko' ? '한국어' : 'English'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* 슬라이드 테마 선택 */}
+          <div className="flex w-full items-center justify-between">
+            <span className="text-xs font-medium text-muted-foreground">슬라이드 테마</span>
+            <div className="flex gap-2">
+              {(Object.entries(THEME_META) as [ThemeName, typeof THEME_META[ThemeName]][]).map(([name, meta]) => (
+                <button
+                  key={name}
+                  onClick={() => setSelectedTheme(name)}
+                  title={meta.label}
+                  className="flex flex-col items-center gap-1 group"
+                >
+                  {/* 테마 컬러 프리뷰 원 */}
+                  <div
+                    style={{
+                      width: '28px',
+                      height: '28px',
+                      borderRadius: '50%',
+                      background: meta.previewGradient,
+                      boxShadow: selectedTheme === name
+                        ? '0 0 0 2px hsl(var(--background)), 0 0 0 4px hsl(var(--primary))'
+                        : '0 0 0 2px transparent',
+                      transition: 'box-shadow 0.15s',
+                    }}
+                  />
+                  <span
+                    className="text-[10px] transition-colors"
+                    style={{
+                      color: selectedTheme === name ? 'hsl(var(--foreground))' : 'hsl(var(--muted-foreground))',
+                      fontWeight: selectedTheme === name ? 600 : 400,
+                    }}
+                  >
+                    {meta.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         {/* 추천 책 빠른 선택 */}

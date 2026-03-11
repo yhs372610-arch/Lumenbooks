@@ -329,6 +329,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
               coverImageUrl={
                 slide.type === 'cover' ? summary.coverImageUrl : undefined
               }
+              theme={summary.theme}
             />
           </div>
         ))}

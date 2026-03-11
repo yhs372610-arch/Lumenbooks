@@ -1,5 +1,11 @@
 export type SlideType = 'cover' | 'summary' | 'core' | 'emotion' | 'action';
 
+// 슬라이드 테마 이름 (themes.ts에 정의된 팔레트와 연동)
+export type { ThemeName } from '@/lib/themes';
+
+// 요약 언어
+export type Language = 'ko' | 'en';
+
 interface BaseSlide {
   id: string;
   type: SlideType;
@@ -42,6 +48,8 @@ export interface BookSummary {
   author: string;
   slides: Slide[];
   coverImageUrl?: string; // 책 표지 이미지 URL (Google Books API)
+  theme?: import('@/lib/themes').ThemeName; // 슬라이드 테마
+  language?: Language; // 요약 언어
 }
 
 export interface GenerateResponse {

@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { BookSummary, BookPageState } from '@/types/slides';
+import type { BookSummary, BookPageState, Language } from '@/types/slides';
 import type { GenerateResponse } from '@/types/slides';
+import type { ThemeName } from '@/lib/themes';
 import BookInputForm from '@/components/lumen/BookInputForm';
 import SlideViewer from '@/components/lumen/SlideViewer';
 import { useBookHistory } from '@/hooks/useBookHistory';
@@ -114,7 +115,10 @@ export default function BookPage() {
     }
   }, []);
 
-  const handleSubmit = async (bookTitle: string) => {
+  const handleSubmit = async (
+    bookTitle: string,
+    options: { theme: ThemeName; language: Language } = { theme: 'cosmic', language: 'ko' }
+  ) => {
     setState('LOADING');
     setCurrentTitle(bookTitle);
     setError(null);
@@ -123,7 +127,7 @@ export default function BookPage() {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookTitle }),
+        body: JSON.stringify({ bookTitle, theme: options.theme, language: options.language }),
       });
 
       const json: GenerateResponse = await res.json();

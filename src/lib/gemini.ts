@@ -25,62 +25,106 @@ export async function fetchBookCover(
   }
 }
 
-const PROMPT = (bookTitle: string) => `당신은 책 요약 전문가입니다. "${bookTitle}" 책을 분석하여 한국어로 프레젠테이션 슬라이드 형태의 요약을 만들어주세요.
+// 언어별 프롬프트 설정
+const LANG_CONFIG = {
+  ko: {
+    instruction: '당신은 책 요약 전문가입니다. 모든 텍스트는 반드시 한국어로 작성하세요. 단, bookTitle과 author 필드는 원어를 유지해도 됩니다.',
+    coverContent: '책의 핵심을 1-2문장으로 요약',
+    coverTagline: '책의 핵심 메시지를 한 문장으로',
+    summaryTitle: '챕터 또는 섹션 제목',
+    summaryContent: '핵심 내용을 최대 3문장으로 요약',
+    chapterLabel: '1부',
+    summaryQuote: '기억할 만한 인상적인 구절 (선택사항)',
+    coreTitle: '핵심 개념 제목',
+    coreContent: '책의 중심 메시지를 최대 3문장으로',
+    coreQuote: '가장 중요한 인용구 또는 아이디어',
+    emotionTitle: '감정적 공명',
+    emotionContent: '이 책이 독자에게 어떤 감정을 주는지, 왜 중요한지 최대 3문장으로',
+    keywords: '["키워드1", "키워드2", "키워드3"]',
+    reflective: '독자가 깊이 생각해볼 질문',
+    actionTitle: '실천 방법',
+    actionContent: '다음 단계 요약을 최대 2문장으로',
+    actions: '["동사로 시작하는 구체적 실천 방법...", "실천 방법 2...", "실천 방법 3..."]',
+    rules: '- keywords: 3-6개의 단어 또는 짧은 구문 (한국어)\n- actions: 동사로 시작, 구체적이고 실천 가능하게 (한국어)',
+  },
+  en: {
+    instruction: 'You are an expert book summarizer. Write all text in English. Keep bookTitle and author in their original language.',
+    coverContent: 'Summarize the core message in 1-2 sentences',
+    coverTagline: 'The key message in one sentence',
+    summaryTitle: 'Chapter or section title',
+    summaryContent: 'Summarize the key content in up to 3 sentences',
+    chapterLabel: 'Part 1',
+    summaryQuote: 'A memorable quote (optional)',
+    coreTitle: 'Core concept title',
+    coreContent: 'The central message in up to 3 sentences',
+    coreQuote: 'The most important quote or idea',
+    emotionTitle: 'Emotional Resonance',
+    emotionContent: 'What emotions this book evokes and why it matters, in up to 3 sentences',
+    keywords: '["keyword1", "keyword2", "keyword3"]',
+    reflective: 'A thought-provoking question for the reader',
+    actionTitle: 'Action Steps',
+    actionContent: 'Summary of next steps in up to 2 sentences',
+    actions: '["Start with a verb — specific actionable step...", "Action step 2...", "Action step 3..."]',
+    rules: '- keywords: 3-6 words or short phrases (in English)\n- actions: start with a verb, specific and actionable (in English)',
+  },
+};
 
-모든 텍스트는 반드시 한국어로 작성하세요. 단, bookTitle과 author 필드는 원어를 유지해도 됩니다.
+const PROMPT = (bookTitle: string, language: 'ko' | 'en' = 'ko') => {
+  const L = LANG_CONFIG[language];
+  return `${L.instruction} Analyze "${bookTitle}" and create a presentation-style summary.
 
-마크다운, 코드 펜스, 설명 없이 JSON 객체만 반환하세요. 정확히 아래 구조를 따르세요:
+Return only a JSON object with no markdown, no code fences, no explanation. Follow this exact structure:
 {
-  "bookTitle": "책 제목 (원어)",
-  "author": "저자명",
+  "bookTitle": "book title (original language)",
+  "author": "author name",
   "slides": [
     {
       "id": "slide-1",
       "type": "cover",
-      "title": "책 제목",
-      "content": "책의 핵심을 1-2문장으로 요약",
-      "author": "저자명",
-      "tagline": "책의 핵심 메시지를 한 문장으로"
+      "title": "book title",
+      "content": "${L.coverContent}",
+      "author": "author name",
+      "tagline": "${L.coverTagline}"
     },
     {
       "id": "slide-2",
       "type": "summary",
-      "title": "챕터 또는 섹션 제목",
-      "content": "핵심 내용을 최대 3문장으로 요약",
-      "chapterLabel": "1부",
-      "quote": "기억할 만한 인상적인 구절 (선택사항)"
+      "title": "${L.summaryTitle}",
+      "content": "${L.summaryContent}",
+      "chapterLabel": "${L.chapterLabel}",
+      "quote": "${L.summaryQuote}"
     },
     {
       "id": "slide-3",
       "type": "core",
-      "title": "핵심 개념 제목",
-      "content": "책의 중심 메시지를 최대 3문장으로",
-      "quote": "가장 중요한 인용구 또는 아이디어"
+      "title": "${L.coreTitle}",
+      "content": "${L.coreContent}",
+      "quote": "${L.coreQuote}"
     },
     {
       "id": "slide-4",
       "type": "emotion",
-      "title": "감정적 공명",
-      "content": "이 책이 독자에게 어떤 감정을 주는지, 왜 중요한지 최대 3문장으로",
-      "keywords": ["키워드1", "키워드2", "키워드3"],
-      "reflectiveQuestion": "독자가 깊이 생각해볼 질문"
+      "title": "${L.emotionTitle}",
+      "content": "${L.emotionContent}",
+      "keywords": ${L.keywords},
+      "reflectiveQuestion": "${L.reflective}"
     },
     {
       "id": "slide-5",
       "type": "action",
-      "title": "실천 방법",
-      "content": "다음 단계 요약을 최대 2문장으로",
-      "actions": ["동사로 시작하는 구체적 실천 방법...", "실천 방법 2...", "실천 방법 3..."]
+      "title": "${L.actionTitle}",
+      "content": "${L.actionContent}",
+      "actions": ${L.actions}
     }
   ]
 }
 
-규칙:
-- 커버 슬라이드 1개, 요약 슬라이드 3-5개, 핵심 슬라이드 1-2개, 감정 슬라이드 1개, 실천 슬라이드 1-2개
-- 모든 content는 최대 3문장 (모바일 화면에 맞게 간결하게)
-- keywords: 3-6개의 단어 또는 짧은 구문 (한국어)
-- actions: 동사로 시작, 구체적이고 실천 가능하게 (한국어)
-- JSON 객체만 반환. 마크다운 없음. 코드 펜스 없음.`;
+Rules:
+- 1 cover slide, 3-5 summary slides, 1-2 core slides, 1 emotion slide, 1-2 action slides
+- All content must be at most 3 sentences (concise for mobile)
+${L.rules}
+- Return JSON only. No markdown. No code fences.`;
+};
 
 function validateSlides(slides: unknown[]): slides is Slide[] {
   return slides.every(
@@ -94,7 +138,7 @@ function validateSlides(slides: unknown[]): slides is Slide[] {
   );
 }
 
-export async function generateBookSummary(bookTitle: string): Promise<BookSummary> {
+export async function generateBookSummary(bookTitle: string, language: 'ko' | 'en' = 'ko'): Promise<BookSummary> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured');
@@ -109,7 +153,7 @@ export async function generateBookSummary(bookTitle: string): Promise<BookSummar
     },
   });
 
-  const result = await model.generateContent(PROMPT(bookTitle));
+  const result = await model.generateContent(PROMPT(bookTitle, language));
   const text = result.response.text();
 
   let parsed: unknown;
@@ -131,7 +175,7 @@ export async function generateBookSummary(bookTitle: string): Promise<BookSummar
   };
 }
 
-export async function generateWithOpenAI(bookTitle: string): Promise<BookSummary> {
+export async function generateWithOpenAI(bookTitle: string, language: 'ko' | 'en' = 'ko'): Promise<BookSummary> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new Error('OPENAI_API_KEY is not configured');
@@ -145,7 +189,7 @@ export async function generateWithOpenAI(bookTitle: string): Promise<BookSummary
     messages: [
       {
         role: 'user',
-        content: PROMPT(bookTitle),
+        content: PROMPT(bookTitle, language),
       },
     ],
     response_format: { type: 'json_object' },

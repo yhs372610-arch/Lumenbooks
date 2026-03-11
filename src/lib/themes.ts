@@ -1,0 +1,325 @@
+// 슬라이드 테마 정의 — 각 테마별로 5가지 슬라이드 타입의 색상을 정의
+export type ThemeName = 'cosmic' | 'midnight' | 'ocean' | 'ember' | 'sage';
+
+export interface SlideTypeColors {
+  gradient: string;
+  accent: string;       // 핵심 강조색 (인용구, 아이콘 등)
+  accentMuted: string;  // 반투명 강조색 (부제목, 보조 텍스트)
+  accentDim: string;    // 매우 흐린 강조색 (장식 요소)
+  chipBg: string;       // 키워드 배지 배경
+  chipBorder: string;   // 키워드 배지 테두리
+  chipText: string;     // 키워드 배지 텍스트
+  boxBg: string;        // 카드/박스 배경 (액션 항목, 리플렉션 박스)
+  boxBorder: string;    // 카드/박스 테두리
+}
+
+export type ThemePalette = Record<
+  'cover' | 'summary' | 'core' | 'emotion' | 'action',
+  SlideTypeColors
+>;
+
+export const THEMES: Record<ThemeName, ThemePalette> = {
+  // ─── 코즈믹 (기본 인디고/슬레이트) ───────────────────────────────────
+  cosmic: {
+    cover: {
+      gradient: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
+      accent: '#a5b4fc',
+      accentMuted: 'rgba(165,180,252,0.8)',
+      accentDim: 'rgba(165,180,252,0.25)',
+      chipBg: 'rgba(99,102,241,0.2)',
+      chipBorder: 'rgba(99,102,241,0.4)',
+      chipText: '#c7d2fe',
+      boxBg: 'rgba(49,46,129,0.4)',
+      boxBorder: 'rgba(99,102,241,0.3)',
+    },
+    summary: {
+      gradient: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+      accent: '#94a3b8',
+      accentMuted: 'rgba(148,163,184,0.85)',
+      accentDim: 'rgba(148,163,184,0.25)',
+      chipBg: 'rgba(51,65,85,0.4)',
+      chipBorder: 'rgba(100,116,139,0.4)',
+      chipText: '#cbd5e1',
+      boxBg: 'rgba(30,41,59,0.6)',
+      boxBorder: 'rgba(71,85,105,0.4)',
+    },
+    core: {
+      gradient: 'linear-gradient(135deg, #1c1500 0%, #3d3000 100%)',
+      accent: '#fbbf24',
+      accentMuted: 'rgba(251,191,36,0.85)',
+      accentDim: 'rgba(251,191,36,0.25)',
+      chipBg: 'rgba(120,53,15,0.3)',
+      chipBorder: 'rgba(180,83,9,0.5)',
+      chipText: '#fcd34d',
+      boxBg: 'rgba(61,48,0,0.5)',
+      boxBorder: 'rgba(180,83,9,0.3)',
+    },
+    emotion: {
+      gradient: 'linear-gradient(135deg, #041c1c 0%, #0f4d4d 100%)',
+      accent: '#5eead4',
+      accentMuted: 'rgba(94,234,212,0.85)',
+      accentDim: 'rgba(94,234,212,0.25)',
+      chipBg: 'rgba(20,184,166,0.2)',
+      chipBorder: 'rgba(20,184,166,0.4)',
+      chipText: '#5eead4',
+      boxBg: 'rgba(20,184,166,0.1)',
+      boxBorder: 'rgba(20,184,166,0.3)',
+    },
+    action: {
+      gradient: 'linear-gradient(135deg, #052e16 0%, #166534 100%)',
+      accent: '#4ade80',
+      accentMuted: 'rgba(74,222,128,0.8)',
+      accentDim: 'rgba(74,222,128,0.25)',
+      chipBg: 'rgba(22,101,52,0.4)',
+      chipBorder: 'rgba(34,197,94,0.3)',
+      chipText: '#86efac',
+      boxBg: 'rgba(22,101,52,0.4)',
+      boxBorder: 'rgba(34,197,94,0.25)',
+    },
+  },
+
+  // ─── 미드나잇 (모노크롬 다크) ─────────────────────────────────────────
+  midnight: {
+    cover: {
+      gradient: 'linear-gradient(135deg, #0a0a0f 0%, #141420 50%, #1e1e2e 100%)',
+      accent: '#e2e8f0',
+      accentMuted: 'rgba(226,232,240,0.8)',
+      accentDim: 'rgba(226,232,240,0.2)',
+      chipBg: 'rgba(50,50,70,0.4)',
+      chipBorder: 'rgba(100,100,140,0.4)',
+      chipText: '#e2e8f0',
+      boxBg: 'rgba(30,30,46,0.5)',
+      boxBorder: 'rgba(80,80,110,0.4)',
+    },
+    summary: {
+      gradient: 'linear-gradient(135deg, #0d0d0d 0%, #1a1a1a 100%)',
+      accent: '#9ca3af',
+      accentMuted: 'rgba(156,163,175,0.85)',
+      accentDim: 'rgba(156,163,175,0.2)',
+      chipBg: 'rgba(40,40,40,0.5)',
+      chipBorder: 'rgba(80,80,80,0.4)',
+      chipText: '#d1d5db',
+      boxBg: 'rgba(30,30,30,0.6)',
+      boxBorder: 'rgba(60,60,60,0.5)',
+    },
+    core: {
+      gradient: 'linear-gradient(135deg, #111118 0%, #1c1c28 100%)',
+      accent: '#f1f5f9',
+      accentMuted: 'rgba(241,245,249,0.75)',
+      accentDim: 'rgba(241,245,249,0.15)',
+      chipBg: 'rgba(40,40,55,0.5)',
+      chipBorder: 'rgba(90,90,120,0.4)',
+      chipText: '#f1f5f9',
+      boxBg: 'rgba(28,28,40,0.6)',
+      boxBorder: 'rgba(80,80,110,0.3)',
+    },
+    emotion: {
+      gradient: 'linear-gradient(135deg, #0c0c14 0%, #161626 100%)',
+      accent: '#a5b4fc',
+      accentMuted: 'rgba(165,180,252,0.75)',
+      accentDim: 'rgba(165,180,252,0.15)',
+      chipBg: 'rgba(30,30,60,0.5)',
+      chipBorder: 'rgba(99,102,241,0.3)',
+      chipText: '#c7d2fe',
+      boxBg: 'rgba(20,20,45,0.6)',
+      boxBorder: 'rgba(99,102,241,0.25)',
+    },
+    action: {
+      gradient: 'linear-gradient(135deg, #0a0f0a 0%, #141f14 100%)',
+      accent: '#d1d5db',
+      accentMuted: 'rgba(209,213,219,0.75)',
+      accentDim: 'rgba(209,213,219,0.15)',
+      chipBg: 'rgba(25,35,25,0.6)',
+      chipBorder: 'rgba(75,85,75,0.4)',
+      chipText: '#e5e7eb',
+      boxBg: 'rgba(20,31,20,0.6)',
+      boxBorder: 'rgba(60,85,60,0.3)',
+    },
+  },
+
+  // ─── 오션 (딥 블루/사이언) ────────────────────────────────────────────
+  ocean: {
+    cover: {
+      gradient: 'linear-gradient(135deg, #0c1445 0%, #1e3a8a 50%, #1d4ed8 100%)',
+      accent: '#93c5fd',
+      accentMuted: 'rgba(147,197,253,0.85)',
+      accentDim: 'rgba(147,197,253,0.25)',
+      chipBg: 'rgba(37,99,235,0.2)',
+      chipBorder: 'rgba(59,130,246,0.4)',
+      chipText: '#bfdbfe',
+      boxBg: 'rgba(30,58,138,0.4)',
+      boxBorder: 'rgba(59,130,246,0.3)',
+    },
+    summary: {
+      gradient: 'linear-gradient(135deg, #0a1628 0%, #0e2040 100%)',
+      accent: '#7dd3fc',
+      accentMuted: 'rgba(125,211,252,0.85)',
+      accentDim: 'rgba(125,211,252,0.2)',
+      chipBg: 'rgba(12,74,110,0.4)',
+      chipBorder: 'rgba(14,165,233,0.4)',
+      chipText: '#bae6fd',
+      boxBg: 'rgba(8,30,60,0.6)',
+      boxBorder: 'rgba(14,165,233,0.3)',
+    },
+    core: {
+      gradient: 'linear-gradient(135deg, #061428 0%, #0e2845 100%)',
+      accent: '#38bdf8',
+      accentMuted: 'rgba(56,189,248,0.85)',
+      accentDim: 'rgba(56,189,248,0.2)',
+      chipBg: 'rgba(8,47,73,0.5)',
+      chipBorder: 'rgba(14,165,233,0.4)',
+      chipText: '#7dd3fc',
+      boxBg: 'rgba(12,40,69,0.5)',
+      boxBorder: 'rgba(14,165,233,0.3)',
+    },
+    emotion: {
+      gradient: 'linear-gradient(135deg, #041a28 0%, #07304d 100%)',
+      accent: '#22d3ee',
+      accentMuted: 'rgba(34,211,238,0.85)',
+      accentDim: 'rgba(34,211,238,0.2)',
+      chipBg: 'rgba(8,60,75,0.4)',
+      chipBorder: 'rgba(6,182,212,0.4)',
+      chipText: '#67e8f9',
+      boxBg: 'rgba(6,50,65,0.5)',
+      boxBorder: 'rgba(6,182,212,0.3)',
+    },
+    action: {
+      gradient: 'linear-gradient(135deg, #04201a 0%, #083830 100%)',
+      accent: '#34d399',
+      accentMuted: 'rgba(52,211,153,0.85)',
+      accentDim: 'rgba(52,211,153,0.2)',
+      chipBg: 'rgba(6,78,59,0.4)',
+      chipBorder: 'rgba(16,185,129,0.35)',
+      chipText: '#6ee7b7',
+      boxBg: 'rgba(6,60,45,0.5)',
+      boxBorder: 'rgba(16,185,129,0.25)',
+    },
+  },
+
+  // ─── 엠버 (웜 레드/오렌지) ────────────────────────────────────────────
+  ember: {
+    cover: {
+      gradient: 'linear-gradient(135deg, #2d0000 0%, #7f1d1d 50%, #991b1b 100%)',
+      accent: '#fca5a5',
+      accentMuted: 'rgba(252,165,165,0.85)',
+      accentDim: 'rgba(252,165,165,0.25)',
+      chipBg: 'rgba(127,29,29,0.3)',
+      chipBorder: 'rgba(185,28,28,0.5)',
+      chipText: '#fecaca',
+      boxBg: 'rgba(100,20,20,0.4)',
+      boxBorder: 'rgba(185,28,28,0.3)',
+    },
+    summary: {
+      gradient: 'linear-gradient(135deg, #1c0800 0%, #391200 100%)',
+      accent: '#fb923c',
+      accentMuted: 'rgba(251,146,60,0.85)',
+      accentDim: 'rgba(251,146,60,0.2)',
+      chipBg: 'rgba(57,18,0,0.5)',
+      chipBorder: 'rgba(194,65,12,0.4)',
+      chipText: '#fdba74',
+      boxBg: 'rgba(44,14,0,0.6)',
+      boxBorder: 'rgba(154,52,18,0.3)',
+    },
+    core: {
+      gradient: 'linear-gradient(135deg, #2a1400 0%, #5c2800 100%)',
+      accent: '#fcd34d',
+      accentMuted: 'rgba(252,211,77,0.85)',
+      accentDim: 'rgba(252,211,77,0.2)',
+      chipBg: 'rgba(92,40,0,0.5)',
+      chipBorder: 'rgba(180,83,9,0.5)',
+      chipText: '#fde68a',
+      boxBg: 'rgba(70,30,0,0.5)',
+      boxBorder: 'rgba(180,83,9,0.3)',
+    },
+    emotion: {
+      gradient: 'linear-gradient(135deg, #2d0814 0%, #5a1028 100%)',
+      accent: '#f9a8d4',
+      accentMuted: 'rgba(249,168,212,0.85)',
+      accentDim: 'rgba(249,168,212,0.2)',
+      chipBg: 'rgba(90,16,40,0.4)',
+      chipBorder: 'rgba(236,72,153,0.35)',
+      chipText: '#fbcfe8',
+      boxBg: 'rgba(70,12,30,0.5)',
+      boxBorder: 'rgba(236,72,153,0.25)',
+    },
+    action: {
+      gradient: 'linear-gradient(135deg, #1c0f00 0%, #3d2000 100%)',
+      accent: '#fdba74',
+      accentMuted: 'rgba(253,186,116,0.85)',
+      accentDim: 'rgba(253,186,116,0.2)',
+      chipBg: 'rgba(61,32,0,0.5)',
+      chipBorder: 'rgba(194,120,32,0.4)',
+      chipText: '#fde68a',
+      boxBg: 'rgba(50,25,0,0.5)',
+      boxBorder: 'rgba(180,83,9,0.3)',
+    },
+  },
+
+  // ─── 세이지 (어스/포레스트 그린) ─────────────────────────────────────
+  sage: {
+    cover: {
+      gradient: 'linear-gradient(135deg, #0a1a0a 0%, #1a3320 50%, #24472c 100%)',
+      accent: '#86efac',
+      accentMuted: 'rgba(134,239,172,0.85)',
+      accentDim: 'rgba(134,239,172,0.25)',
+      chipBg: 'rgba(20,83,45,0.3)',
+      chipBorder: 'rgba(34,197,94,0.4)',
+      chipText: '#bbf7d0',
+      boxBg: 'rgba(26,51,32,0.5)',
+      boxBorder: 'rgba(34,197,94,0.3)',
+    },
+    summary: {
+      gradient: 'linear-gradient(135deg, #0f1a08 0%, #192e10 100%)',
+      accent: '#a3e635',
+      accentMuted: 'rgba(163,230,53,0.85)',
+      accentDim: 'rgba(163,230,53,0.2)',
+      chipBg: 'rgba(25,46,16,0.5)',
+      chipBorder: 'rgba(101,163,13,0.4)',
+      chipText: '#d9f99d',
+      boxBg: 'rgba(15,26,10,0.6)',
+      boxBorder: 'rgba(77,124,15,0.3)',
+    },
+    core: {
+      gradient: 'linear-gradient(135deg, #1c1400 0%, #332500 100%)',
+      accent: '#fbbf24',
+      accentMuted: 'rgba(251,191,36,0.85)',
+      accentDim: 'rgba(251,191,36,0.25)',
+      chipBg: 'rgba(51,37,0,0.5)',
+      chipBorder: 'rgba(180,83,9,0.4)',
+      chipText: '#fde68a',
+      boxBg: 'rgba(40,28,0,0.5)',
+      boxBorder: 'rgba(161,98,7,0.3)',
+    },
+    emotion: {
+      gradient: 'linear-gradient(135deg, #08180c 0%, #102a18 100%)',
+      accent: '#6ee7b7',
+      accentMuted: 'rgba(110,231,183,0.85)',
+      accentDim: 'rgba(110,231,183,0.2)',
+      chipBg: 'rgba(16,42,24,0.5)',
+      chipBorder: 'rgba(16,185,129,0.4)',
+      chipText: '#a7f3d0',
+      boxBg: 'rgba(12,34,18,0.6)',
+      boxBorder: 'rgba(16,185,129,0.3)',
+    },
+    action: {
+      gradient: 'linear-gradient(135deg, #061a0a 0%, #0e2e12 100%)',
+      accent: '#4ade80',
+      accentMuted: 'rgba(74,222,128,0.85)',
+      accentDim: 'rgba(74,222,128,0.2)',
+      chipBg: 'rgba(14,46,18,0.5)',
+      chipBorder: 'rgba(34,197,94,0.35)',
+      chipText: '#86efac',
+      boxBg: 'rgba(10,38,14,0.6)',
+      boxBorder: 'rgba(34,197,94,0.25)',
+    },
+  },
+};
+
+// 테마 선택 UI용 메타데이터
+export const THEME_META: Record<ThemeName, { label: string; previewGradient: string }> = {
+  cosmic:   { label: '코즈믹',   previewGradient: 'linear-gradient(135deg, #312e81, #4338ca)' },
+  midnight: { label: '미드나잇', previewGradient: 'linear-gradient(135deg, #141420, #2d2d45)' },
+  ocean:    { label: '오션',     previewGradient: 'linear-gradient(135deg, #1e3a8a, #1d4ed8)' },
+  ember:    { label: '엠버',     previewGradient: 'linear-gradient(135deg, #7f1d1d, #c2410c)' },
+  sage:     { label: '세이지',   previewGradient: 'linear-gradient(135deg, #1a3320, #24472c)' },
+};

@@ -9,6 +9,8 @@ import type { GenerateResponse } from '@/types/slides';
 
 const requestSchema = z.object({
   bookTitle: z.string().min(1).max(200),
+  language: z.enum(['ko', 'en']).default('ko'),
+  theme: z.enum(['cosmic', 'midnight', 'ocean', 'ember', 'sage']).default('cosmic'),
 });
 
 export async function POST(req: NextRequest) {
@@ -32,13 +34,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { bookTitle } = parsed.data;
+  const { bookTitle, language, theme } = parsed.data;
 
   try {
-    const summary = await generateBookSummary(bookTitle);
+    const summary = await generateBookSummary(bookTitle, language);
     // 책 표지 이미지를 병렬로 검색 (실패해도 요약 결과에 영향 없음)
     const coverImageUrl = await fetchBookCover(summary.bookTitle, summary.author);
-    const data = coverImageUrl ? { ...summary, coverImageUrl } : summary;
+    const data = { ...summary, ...(coverImageUrl ? { coverImageUrl } : {}), theme, language };
     return NextResponse.json<GenerateResponse>({ success: true, data });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -47,9 +49,9 @@ export async function POST(req: NextRequest) {
     if (message.includes('429') || message.toLowerCase().includes('quota')) {
       if (process.env.OPENAI_API_KEY) {
         try {
-          const summary = await generateWithOpenAI(bookTitle);
+          const summary = await generateWithOpenAI(bookTitle, language);
           const coverImageUrl = await fetchBookCover(summary.bookTitle, summary.author);
-          const data = coverImageUrl ? { ...summary, coverImageUrl } : summary;
+          const data = { ...summary, ...(coverImageUrl ? { coverImageUrl } : {}), theme, language };
           return NextResponse.json<GenerateResponse>({ success: true, data });
         } catch (openaiError) {
           const openaiMsg = openaiError instanceof Error ? openaiError.message : String(openaiError);
@@ -75,9 +77,9 @@ export async function POST(req: NextRequest) {
     // Try OpenAI fallback for other Gemini errors if key is available
     if (process.env.OPENAI_API_KEY) {
       try {
-        const summary = await generateWithOpenAI(bookTitle);
+        const summary = await generateWithOpenAI(bookTitle, language);
         const coverImageUrl = await fetchBookCover(summary.bookTitle, summary.author);
-        const data = coverImageUrl ? { ...summary, coverImageUrl } : summary;
+        const data = { ...summary, ...(coverImageUrl ? { coverImageUrl } : {}), theme, language };
         return NextResponse.json<GenerateResponse>({ success: true, data });
       } catch {
         // 제네릭 에러로 넘어감
