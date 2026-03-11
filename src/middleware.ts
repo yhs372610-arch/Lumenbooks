@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { verifyAdminToken, ADMIN_COOKIE } from '@/lib/admin-auth';
 
 // ── 경로 분류 ────────────────────────────────────────────────────────
-const ALWAYS_PUBLIC = ['/admin/login', '/maintenance'];
+const ALWAYS_PUBLIC = ['/admin/login', '/maintenance', '/api/admin/login', '/api/admin/logout'];
 const ADMIN_PREFIX = '/admin';
 const API_V1_PREFIX = '/api/v1/';
 const API_V1_PUBLIC = ['/api/v1/badge'];
