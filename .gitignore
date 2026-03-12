@@ -72,3 +72,12 @@ public/generated
 # shadcn registry (auto-generated)
 registry.json
 public/r/
+
+# 템플릿 유물 — 로컬에는 보관, git/Cloudflare 배포에서 제외
+src/components/registry/
+src/components/pages/
+src/app/live-preview/
+src/app/page-live-preview/
+src/app/example/
+src/app/api/v1/
+src/lib/search/
