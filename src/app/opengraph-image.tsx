@@ -71,21 +71,23 @@ export default function OGImage() {
 
         {/* 중앙: 메인 메시지 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              background: 'rgba(165,180,252,0.15)',
-              border: '1px solid rgba(165,180,252,0.3)',
-              borderRadius: 9999,
-              padding: '8px 20px',
-              width: 'fit-content',
-            }}
-          >
-            <span style={{ color: '#a5b4fc', fontSize: 16, fontWeight: 600, letterSpacing: '0.05em' }}>
-              AI BOOK SUMMARY
-            </span>
+          {/* fit-content 대신 inline-flex로 감싸서 너비 자동 조정 */}
+          <div style={{ display: 'flex' }}>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                background: 'rgba(165,180,252,0.15)',
+                border: '1px solid rgba(165,180,252,0.3)',
+                borderRadius: 9999,
+                padding: '8px 20px',
+              }}
+            >
+              <span style={{ color: '#a5b4fc', fontSize: 16, fontWeight: 600, letterSpacing: '0.05em' }}>
+                AI BOOK SUMMARY
+              </span>
+            </div>
           </div>
 
           <div
