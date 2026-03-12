@@ -18,16 +18,25 @@ export default function Footer() {
 
           {/* 푸터 링크 */}
           <div className="flex flex-wrap items-center gap-5">
+            <Link href="/about" className="hover:text-foreground transition-colors">
+              소개
+            </Link>
             <Link href="/how-to-use" className="hover:text-foreground transition-colors">
               사용 방법
             </Link>
             <Link href="/book" className="hover:text-foreground transition-colors">
               무료 체험
             </Link>
+            <Link href="/privacy" className="hover:text-foreground transition-colors">
+              개인정보처리방침
+            </Link>
+            <Link href="/terms" className="hover:text-foreground transition-colors">
+              이용약관
+            </Link>
           </div>
         </div>
         <p className="mt-4 text-[11px]">
-          © {currentYear} {SERVICE_NAME}. All rights reserved.
+          © {currentYear} {SERVICE_NAME}. All rights reserved. · AI 요약은 참고용이며 원서를 대체하지 않습니다.
         </p>
       </div>
     </footer>

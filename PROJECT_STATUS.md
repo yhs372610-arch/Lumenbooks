@@ -1,6 +1,6 @@
 # Lumen Books — 프로젝트 현황 & 로드맵
 
-> 마지막 업데이트: 2026-03-11
+> 마지막 업데이트: 2026-03-12
 
 ---
 
@@ -55,7 +55,7 @@
 ### 버그 수정 (최근)
 - [x] Google Books API 할당량 초과 → Open Library API로 교체
 - [x] 드롭다운 깜빡임 — AbortController로 경쟁 조건 해결
-- [x] Cloudflare 빌드 명령 오류 (`--skip-build` 문제) — 수정 필요
+- [x] Cloudflare 배포 — 정상 작동 중 (2026-03-12 확인)
 
 ---
 
@@ -73,7 +73,6 @@
 ## 🗺️ 앞으로의 로드맵
 
 ### 🔴 즉시 해결 (이번 주)
-- [ ] **Cloudflare 빌드 명령 수정** — `npx @cloudflare/next-on-pages@1` 로 변경 (현재 배포 오류 상태)
 - [ ] **AI 요약 품질 검증** — 실제 책 10권 테스트, 오답/오류 슬라이드 수집
 
 ### 🟡 단기 (이번 달)
@@ -117,8 +116,7 @@
 
 | 항목 | 심각도 | 설명 |
 |------|--------|------|
-| Cloudflare 빌드 명령 | 🔴 높음 | `--skip-build` 문제로 현재 배포 실패 중 |
-| `@cloudflare/next-on-pages` deprecated | 🟡 중간 | OpenNext로 마이그레이션 권장 |
+| `@cloudflare/next-on-pages` deprecated | 🟡 중간 | OpenNext로 마이그레이션 권장 (현재는 정상 작동) |
 | Open Library API 속도 | 🟡 중간 | 응답이 느릴 수 있음, 캐싱 미적용 |
 | 슬라이드 타입 고정 | 🟡 중간 | cover/summary/core/emotion/action 5종만 존재 |
 | 무료 사용량 제한 없음 | 🟡 중간 | Rate Limit만 있고 사용자별 일일 한도 없음 |

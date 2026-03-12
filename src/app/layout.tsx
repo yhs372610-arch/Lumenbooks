@@ -27,12 +27,10 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   keywords: [
-    "book summary",
-    "AI book summary",
-    "slide summary",
-    "reading AI",
-    "Lumen Books",
-    "book insights",
+    "책 요약", "AI 책 요약", "독서 요약", "책 핵심 정리",
+    "book summary", "AI book summary", "slide summary",
+    "Lumen Books", "루멘북스", "책 슬라이드",
+    "원칙 요약", "Atomic Habits 요약", "사피엔스 요약",
   ],
   authors: [
     {
@@ -69,11 +67,14 @@ export const metadata: Metadata = {
   },
   metadataBase: new URL(siteConfig.url),
   robots: {
-    index: false,
-    follow: false,
+    index: true,
+    follow: true,
     googleBot: {
-      index: false,
-      follow: false,
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
     },
   },
 };
