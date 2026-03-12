@@ -90,8 +90,11 @@ export default function OGImage() {
             </div>
           </div>
 
+          {/* br 대신 flex column으로 줄바꿈 — @vercel/og는 br 미지원 */}
           <div
             style={{
+              display: 'flex',
+              flexDirection: 'column',
               color: 'white',
               fontSize: 72,
               fontWeight: 800,
@@ -99,9 +102,8 @@ export default function OGImage() {
               letterSpacing: '-2px',
             }}
           >
-            책 한 권의 핵심을
-            <br />
-            슬라이드로 요약
+            <span>책 한 권의 핵심을</span>
+            <span>슬라이드로 요약</span>
           </div>
 
           <div
