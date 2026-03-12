@@ -182,7 +182,7 @@ export default function LumenHero() {
     const url = window.location.origin;
     const shareData = {
       title: "책 속의 지혜를, 더 나은 삶으로 — Lumen Books",
-      text: "좋은 책 한 권이 삶의 방향을 바꿉니다. 핵심 인사이트, 삶의 철학, 실천 방법을 AI가 슬라이드로 정리해드려요 📚✨",
+      text: "좋은 책 한 권이 삶의 방향을 바꿉니다 📚",
       url,
     };
 

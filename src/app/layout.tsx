@@ -56,7 +56,8 @@ export const metadata: Metadata = {
     creator: "@lumenbooks_ai",
   },
   // 파비콘은 src/app/icon.tsx 에서 자동 생성됨 (수동 경로 불필요)
-  metadataBase: new URL(siteConfig.url),
+  // NEXT_PUBLIC_SITE_URL 환경변수 우선 사용 — 없으면 site-data.json URL 폴백
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? siteConfig.url),
   robots: {
     index: true,
     follow: true,
