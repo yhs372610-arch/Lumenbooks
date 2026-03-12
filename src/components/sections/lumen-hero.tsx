@@ -178,7 +178,8 @@ export default function LumenHero() {
 
   // 서비스 URL 공유 — 모바일: 네이티브 공유 시트 / PC: 클립보드 복사
   const handleShare = async () => {
-    const url = "https://lumenbooks.ai";
+    // 현재 배포된 실제 도메인을 동적으로 사용 (하드코딩 금지)
+    const url = window.location.origin;
     const shareData = {
       title: "책 속의 지혜를, 더 나은 삶으로 — Lumen Books",
       text: "좋은 책 한 권이 삶의 방향을 바꿉니다. 핵심 인사이트, 삶의 철학, 실천 방법을 AI가 슬라이드로 정리해드려요 📚✨",
