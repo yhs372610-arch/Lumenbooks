@@ -46,16 +46,18 @@ const LANG_CONFIG = {
     instruction: '당신은 책 요약 전문가입니다. 모든 텍스트는 반드시 한국어로 작성하세요. 단, bookTitle과 author 필드는 원어를 유지해도 됩니다.',
     coverContent: '책의 핵심을 1-2문장으로 요약',
     coverTagline: '책의 핵심 메시지를 한 문장으로',
-    summaryTitle: '챕터 또는 섹션 제목',
+    summaryTitle1: '책의 배경과 핵심 문제',
+    summaryTitle2: '중심 개념과 주요 논지',
+    summaryTitle3: '실제 사례와 증거',
     summaryContent: '핵심 내용을 최대 3문장으로 요약',
-    chapterLabel: '1부',
-    summaryQuote: '기억할 만한 인상적인 구절 (선택사항)',
+    chapterLabel1: '1부', chapterLabel2: '2부', chapterLabel3: '3부',
+    summaryQuote: '기억할 만한 인상적인 구절 (없으면 빈 문자열)',
     coreTitle: '핵심 개념 제목',
     coreContent: '책의 중심 메시지를 최대 3문장으로',
     coreQuote: '가장 중요한 인용구 또는 아이디어',
     emotionTitle: '감정적 공명',
     emotionContent: '이 책이 독자에게 어떤 감정을 주는지, 왜 중요한지 최대 3문장으로',
-    keywords: '["키워드1", "키워드2", "키워드3"]',
+    keywords: '["키워드1", "키워드2", "키워드3", "키워드4"]',
     reflective: '독자가 깊이 생각해볼 질문',
     actionTitle: '실천 방법',
     actionContent: '다음 단계 요약을 최대 2문장으로',
@@ -66,16 +68,18 @@ const LANG_CONFIG = {
     instruction: 'You are an expert book summarizer. Write all text in English. Keep bookTitle and author in their original language.',
     coverContent: 'Summarize the core message in 1-2 sentences',
     coverTagline: 'The key message in one sentence',
-    summaryTitle: 'Chapter or section title',
+    summaryTitle1: 'Background and Core Problem',
+    summaryTitle2: 'Central Concepts and Key Arguments',
+    summaryTitle3: 'Evidence and Real-World Examples',
     summaryContent: 'Summarize the key content in up to 3 sentences',
-    chapterLabel: 'Part 1',
-    summaryQuote: 'A memorable quote (optional)',
+    chapterLabel1: 'Part 1', chapterLabel2: 'Part 2', chapterLabel3: 'Part 3',
+    summaryQuote: 'A memorable quote (empty string if none)',
     coreTitle: 'Core concept title',
     coreContent: 'The central message in up to 3 sentences',
     coreQuote: 'The most important quote or idea',
     emotionTitle: 'Emotional Resonance',
     emotionContent: 'What emotions this book evokes and why it matters, in up to 3 sentences',
-    keywords: '["keyword1", "keyword2", "keyword3"]',
+    keywords: '["keyword1", "keyword2", "keyword3", "keyword4"]',
     reflective: 'A thought-provoking question for the reader',
     actionTitle: 'Action Steps',
     actionContent: 'Summary of next steps in up to 2 sentences',
@@ -91,7 +95,7 @@ const PROMPT = (bookTitle: string, language: 'ko' | 'en' = 'ko') => {
 
 CRITICAL: The "author" field must be the REAL, ACTUAL author of this specific book. Do not confuse with other books that have similar titles or themes. If you are not certain about the author, use "Unknown" rather than guessing.
 
-Return only a JSON object with no markdown, no code fences, no explanation. Follow this exact structure:
+Return only a JSON object with no markdown, no code fences, no explanation. Follow this exact structure (you must generate ALL 7 slides):
 {
   "bookTitle": "book title (original language)",
   "author": "REAL author name — must be accurate, not a guess",
@@ -107,20 +111,36 @@ Return only a JSON object with no markdown, no code fences, no explanation. Foll
     {
       "id": "slide-2",
       "type": "summary",
-      "title": "${L.summaryTitle}",
+      "title": "${L.summaryTitle1}",
       "content": "${L.summaryContent}",
-      "chapterLabel": "${L.chapterLabel}",
+      "chapterLabel": "${L.chapterLabel1}",
       "quote": "${L.summaryQuote}"
     },
     {
       "id": "slide-3",
+      "type": "summary",
+      "title": "${L.summaryTitle2}",
+      "content": "${L.summaryContent}",
+      "chapterLabel": "${L.chapterLabel2}",
+      "quote": "${L.summaryQuote}"
+    },
+    {
+      "id": "slide-4",
+      "type": "summary",
+      "title": "${L.summaryTitle3}",
+      "content": "${L.summaryContent}",
+      "chapterLabel": "${L.chapterLabel3}",
+      "quote": "${L.summaryQuote}"
+    },
+    {
+      "id": "slide-5",
       "type": "core",
       "title": "${L.coreTitle}",
       "content": "${L.coreContent}",
       "quote": "${L.coreQuote}"
     },
     {
-      "id": "slide-4",
+      "id": "slide-6",
       "type": "emotion",
       "title": "${L.emotionTitle}",
       "content": "${L.emotionContent}",
@@ -128,7 +148,7 @@ Return only a JSON object with no markdown, no code fences, no explanation. Foll
       "reflectiveQuestion": "${L.reflective}"
     },
     {
-      "id": "slide-5",
+      "id": "slide-7",
       "type": "action",
       "title": "${L.actionTitle}",
       "content": "${L.actionContent}",
@@ -138,7 +158,8 @@ Return only a JSON object with no markdown, no code fences, no explanation. Foll
 }
 
 Rules:
-- 1 cover slide, 3-5 summary slides, 1-2 core slides, 1 emotion slide, 1-2 action slides
+- REQUIRED: exactly 1 cover, 3 summary, 1 core, 1 emotion, 1 action slide (total 7 slides)
+- Each summary slide covers a DIFFERENT aspect of the book — do NOT repeat content
 - All content must be at most 3 sentences (concise for mobile)
 ${L.rules}
 - Return JSON only. No markdown. No code fences.`;

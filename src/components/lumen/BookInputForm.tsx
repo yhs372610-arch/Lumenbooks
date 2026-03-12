@@ -82,7 +82,10 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // 입력 변경 시 Google Books 검색 (디바운스 300ms)
+  // 한국어 포함 여부 확인
+  const hasKorean = (text: string) => /[가-힣]/.test(text);
+
+  // 입력 변경 시 Open Library 검색 (디바운스 300ms)
   const handleInputChange = useCallback((value: string) => {
     setBookTitle(value);
     if (error) setError('');
@@ -105,7 +108,8 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
       try {
         const results = await searchBooks(value, signal);
         setSearchResults(results);
-        setShowDropdown(results.length > 0);
+        // 한국어 입력이면 결과가 없어도 드롭다운 표시 (영문 안내 힌트)
+        setShowDropdown(results.length > 0 || hasKorean(value));
       } catch (err) {
         // 취소된 요청은 무시 (AbortError)
         if ((err as Error).name === 'AbortError') return;
@@ -196,39 +200,55 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
               </div>
 
               {/* 검색 결과 드롭다운 */}
-              {showDropdown && searchResults.length > 0 && (
+              {showDropdown && (
                 <div className="absolute top-full left-0 right-0 mt-1 z-50 rounded-lg border border-border bg-background shadow-lg overflow-hidden">
-                  {searchResults.map((book) => (
-                    <button
-                      key={book.id}
-                      onMouseDown={(e) => { e.preventDefault(); selectBook(book.title); }}
-                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-primary/5 transition-colors border-b border-border/50 last:border-0"
-                    >
-                      {/* 책 표지 썸네일 */}
-                      <div className="shrink-0 w-8 h-11 rounded overflow-hidden bg-muted flex items-center justify-center">
-                        {book.thumbnail ? (
-                          <Image
-                            src={book.thumbnail}
-                            alt={book.title}
-                            width={32}
-                            height={44}
-                            className="object-cover w-full h-full"
-                            unoptimized
-                          />
-                        ) : (
-                          <BookOpen className="size-4 text-muted-foreground" />
-                        )}
+                  {searchResults.length > 0 ? (
+                    searchResults.map((book) => (
+                      <button
+                        key={book.id}
+                        onMouseDown={(e) => { e.preventDefault(); selectBook(book.title); }}
+                        className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-primary/5 transition-colors border-b border-border/50 last:border-0"
+                      >
+                        {/* 책 표지 썸네일 */}
+                        <div className="shrink-0 w-8 h-11 rounded overflow-hidden bg-muted flex items-center justify-center">
+                          {book.thumbnail ? (
+                            <Image
+                              src={book.thumbnail}
+                              alt={book.title}
+                              width={32}
+                              height={44}
+                              className="object-cover w-full h-full"
+                              unoptimized
+                            />
+                          ) : (
+                            <BookOpen className="size-4 text-muted-foreground" />
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium text-foreground truncate">{book.title}</div>
+                          {book.authors.length > 0 && (
+                            <div className="text-xs text-muted-foreground truncate">
+                              {book.authors.slice(0, 2).join(', ')}
+                            </div>
+                          )}
+                        </div>
+                      </button>
+                    ))
+                  ) : (
+                    /* 한국어 입력 시 결과 없으면 영문 제목 안내 */
+                    hasKorean(bookTitle) && (
+                      <div className="flex items-start gap-2.5 px-3 py-3">
+                        <Search className="size-3.5 text-muted-foreground/60 mt-0.5 shrink-0" />
+                        <div className="text-xs text-muted-foreground leading-relaxed">
+                          <span className="font-medium text-foreground/70">검색 결과 없음</span>
+                          <br />
+                          검색 DB는 영어 위주입니다. 영문 제목으로 입력하면 더 정확해요.
+                          <br />
+                          <span className="text-muted-foreground/60">예: 사피엔스 → <span className="font-medium">Sapiens</span>, 넛지 → <span className="font-medium">Nudge</span></span>
+                        </div>
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-foreground truncate">{book.title}</div>
-                        {book.authors.length > 0 && (
-                          <div className="text-xs text-muted-foreground truncate">
-                            {book.authors.slice(0, 2).join(', ')}
-                          </div>
-                        )}
-                      </div>
-                    </button>
-                  ))}
+                    )
+                  )}
                 </div>
               )}
             </div>
