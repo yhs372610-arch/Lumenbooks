@@ -84,7 +84,7 @@ export default function TermsPage() {
         <section>
           <h2 className="text-xl font-semibold mb-3">8. 문의</h2>
           <p>
-            이용약관 관련 문의: <a href="mailto:hello@lumenbooks.ai" className="text-primary underline">hello@lumenbooks.ai</a>
+            이용약관 관련 문의: <a href="mailto:yhs1554@naver.com" className="text-primary underline">yhs1554@naver.com</a>
           </p>
         </section>
 

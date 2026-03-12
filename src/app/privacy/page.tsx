@@ -98,7 +98,7 @@ export default function PrivacyPage() {
             개인정보 관련 문의사항은 아래로 연락해 주세요.
           </p>
           <p className="mt-2">
-            이메일: <a href="mailto:hello@lumenbooks.ai" className="text-primary underline">hello@lumenbooks.ai</a>
+            이메일: <a href="mailto:yhs1554@naver.com" className="text-primary underline">yhs1554@naver.com</a>
           </p>
         </section>
 
