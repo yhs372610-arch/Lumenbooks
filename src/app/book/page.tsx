@@ -118,6 +118,7 @@ export default function BookPage() {
         .then((json) => {
           if (json.success && json.data) {
             setSummary(json.data);
+            setCurrentTitle(json.data.title || '공유된 슬라이드');
             setState('SLIDES');
           } else {
             setError('공유 링크가 만료되었거나 존재하지 않습니다.');
