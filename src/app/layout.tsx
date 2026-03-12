@@ -41,30 +41,21 @@ export const metadata: Metadata = {
   creator: siteConfig.name,
   openGraph: {
     type: "website",
-    locale: "en_US",
+    locale: "ko_KR",
     url: siteConfig.url,
     title: siteConfig.name,
     description: siteConfig.description,
     siteName: siteConfig.name,
-    images: [
-      {
-        url: siteConfig.ogImage,
-        width: 1200,
-        height: 630,
-        alt: siteConfig.name,
-      },
-    ],
+    // OG 이미지는 src/app/opengraph-image.tsx 에서 자동 생성됨
   },
   twitter: {
     card: "summary_large_image",
     title: siteConfig.name,
     description: siteConfig.description,
-    images: [siteConfig.ogImage],
+    // Twitter 이미지도 opengraph-image.tsx 에서 자동 생성된 것 사용
     creator: "@lumenbooks_ai",
   },
-  icons: {
-    icon: "/favicon.ico",
-  },
+  // 파비콘은 src/app/icon.tsx 에서 자동 생성됨 (수동 경로 불필요)
   metadataBase: new URL(siteConfig.url),
   robots: {
     index: true,
