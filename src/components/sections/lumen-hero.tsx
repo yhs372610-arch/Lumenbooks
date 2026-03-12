@@ -221,7 +221,7 @@ export default function LumenHero() {
               </span>
             </Badge>
 
-            <h1 className="animate-appear text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="animate-appear text-4xl font-semibold tracking-tight leading-[1.25] sm:text-5xl sm:leading-[1.25] lg:text-6xl lg:leading-[1.2]">
               좋은 책 한 권이{" "}
               <span className="inline-block bg-gradient-to-r from-primary via-primary to-blue-400 bg-clip-text text-transparent">
                 삶의 방향을 바꾼다
