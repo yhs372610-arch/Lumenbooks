@@ -53,7 +53,7 @@ function CoverContent({
       <p style={{ ...KO_TEXT, fontSize: '16px', color: colors.accentMuted, maxWidth: '520px', lineHeight: 1.8 }}>
         {slide.tagline}
       </p>
-      <p style={{ ...KO_TEXT, fontSize: '14px', color: colors.accentDim, maxWidth: '560px', lineHeight: 1.8, marginTop: '14px' }}>
+      <p style={{ ...KO_TEXT, fontSize: '14px', color: 'rgba(255,255,255,0.65)', maxWidth: '560px', lineHeight: 1.8, marginTop: '14px' }}>
         {slide.content}
       </p>
     </div>
