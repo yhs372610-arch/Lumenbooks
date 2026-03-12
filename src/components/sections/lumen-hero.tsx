@@ -180,8 +180,8 @@ export default function LumenHero() {
   const handleShare = async () => {
     const url = "https://lumenbooks.ai";
     const shareData = {
-      title: "Lumen Books — AI 책 요약 슬라이드",
-      text: "책 제목만 입력하면 AI가 핵심 내용을 슬라이드로 요약해줘요! 무료로 써보세요 📚",
+      title: "책 속의 지혜를, 더 나은 삶으로 — Lumen Books",
+      text: "좋은 책 한 권이 삶의 방향을 바꿉니다. 핵심 인사이트, 삶의 철학, 실천 방법을 AI가 슬라이드로 정리해드려요 📚✨",
       url,
     };
 
@@ -216,22 +216,21 @@ export default function LumenHero() {
             >
               <Sparkles className="size-3 text-primary" />
               <span className="text-xs font-medium text-foreground">
-                AI 책 요약 서비스
+                책 속의 지혜를, 더 나은 삶으로
               </span>
             </Badge>
 
-            {/* text-balance 제거 후 자연스러운 줄바꿈 적용 */}
             <h1 className="animate-appear text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-              책 한 권을{" "}
+              좋은 책 한 권이{" "}
               <span className="inline-block bg-gradient-to-r from-primary via-primary to-blue-400 bg-clip-text text-transparent">
-                슬라이드로 요약
+                삶의 방향을 바꾼다
               </span>
             </h1>
 
             <p className="animate-appear max-w-xl text-sm text-muted-foreground opacity-0 delay-100 sm:text-base">
-              책 제목만 입력하면 AI가 핵심 내용을 아름다운 슬라이드로
-              정리해드립니다. 핵심 인사이트, 주요 개념, 실천 방법을 10초 만에
-              확인하세요.
+              핵심 인사이트, 삶의 철학, 느낀 점, 실천 방법까지 — AI가 책 한 권의
+              정수를 슬라이드로 담아드립니다. 당신의 삶에 어떤 방향으로 적용할지
+              바로 발견하세요.
             </p>
 
             <div className="animate-appear flex flex-wrap items-center gap-3 opacity-0 delay-300">

@@ -3,7 +3,7 @@ import { ImageResponse } from 'next/og';
 // 1200×630 OG 이미지 — SNS 공유 시 미리보기 카드
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
-export const alt = 'Lumen Books — AI Book Summaries as Beautiful Slides';
+export const alt = 'Lumen Books — 책 속의 지혜를, 더 나은 삶으로';
 
 export default function OGImage() {
   return new ImageResponse(
@@ -85,7 +85,7 @@ export default function OGImage() {
               }}
             >
               <span style={{ color: '#a5b4fc', fontSize: 16, fontWeight: 600, letterSpacing: '0.05em' }}>
-                AI BOOK SUMMARY
+                책 속의 지혜를, 더 나은 삶으로
               </span>
             </div>
           </div>
@@ -102,8 +102,8 @@ export default function OGImage() {
               letterSpacing: '-2px',
             }}
           >
-            <span>책 한 권의 핵심을</span>
-            <span>슬라이드로 요약</span>
+            <span>좋은 책 한 권이</span>
+            <span>삶의 방향을 바꾼다</span>
           </div>
 
           <div
@@ -115,7 +115,7 @@ export default function OGImage() {
               maxWidth: 700,
             }}
           >
-            책 제목만 입력하면 AI가 7장의 아름다운 슬라이드로 정리해드립니다
+            핵심 인사이트, 삶의 철학, 실천 방법 — AI가 당신의 나침반이 되어드립니다
           </div>
         </div>
 
