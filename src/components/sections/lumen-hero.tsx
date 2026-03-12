@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { ArrowRightIcon, BookOpen, Sparkles } from "lucide-react";
+import { ArrowRightIcon, BookOpen, Sparkles, Share2, Check } from "lucide-react";
 
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -174,6 +174,30 @@ function HeroSlideMockup() {
 }
 
 export default function LumenHero() {
+  const [shared, setShared] = useState(false);
+
+  // 서비스 URL 공유 — 모바일: 네이티브 공유 시트 / PC: 클립보드 복사
+  const handleShare = async () => {
+    const url = "https://lumenbooks.ai";
+    const shareData = {
+      title: "Lumen Books — AI 책 요약 슬라이드",
+      text: "책 제목만 입력하면 AI가 핵심 내용을 슬라이드로 요약해줘요! 무료로 써보세요 📚",
+      url,
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch {
+        // 사용자가 공유 취소한 경우 무시
+      }
+    } else {
+      await navigator.clipboard.writeText(url);
+      setShared(true);
+      setTimeout(() => setShared(false), 2000);
+    }
+  };
+
   return (
     <Section className="fade-bottom overflow-hidden pb-0 sm:pb-0 md:pb-0">
       <div className="relative">
@@ -228,6 +252,25 @@ export default function LumenHero() {
                 asChild
               >
                 <Link href="/how-to-use">사용 방법 보기</Link>
+              </Button>
+              {/* 서비스 공유 버튼 */}
+              <Button
+                size="lg"
+                variant="outline"
+                onClick={handleShare}
+                className="rounded-full border-border px-6 py-3 text-sm font-medium hover:border-primary/50 hover:bg-primary/5 transition-colors"
+              >
+                {shared ? (
+                  <>
+                    <Check className="mr-2 size-4 text-green-500" />
+                    <span className="text-green-500">링크 복사됨!</span>
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="mr-2 size-4" />
+                    친구에게 공유
+                  </>
+                )}
               </Button>
             </div>
 
