@@ -22,7 +22,7 @@ export default function OGImage() {
           overflow: 'hidden',
         }}
       >
-        {/* 배경 장식 원들 */}
+        {/* 배경 글로우 */}
         <div
           style={{
             position: 'absolute',
@@ -71,13 +71,12 @@ export default function OGImage() {
 
         {/* 중앙: 메인 메시지 */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {/* fit-content 대신 inline-flex로 감싸서 너비 자동 조정 */}
+          {/* 모토 뱃지 */}
           <div style={{ display: 'flex' }}>
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 10,
                 background: 'rgba(165,180,252,0.15)',
                 border: '1px solid rgba(165,180,252,0.3)',
                 borderRadius: 9999,
@@ -90,7 +89,7 @@ export default function OGImage() {
             </div>
           </div>
 
-          {/* br 대신 flex column으로 줄바꿈 — @vercel/og는 br 미지원 */}
+          {/* 메인 헤드라인 */}
           <div
             style={{
               display: 'flex',
@@ -106,20 +105,21 @@ export default function OGImage() {
             <span>삶의 방향을 바꾼다</span>
           </div>
 
+          {/* 서브 문구 — 한 줄 */}
           <div
             style={{
               color: 'rgba(165,180,252,0.85)',
-              fontSize: 26,
+              fontSize: 22,
               fontWeight: 400,
-              lineHeight: 1.5,
-              maxWidth: 700,
+              lineHeight: 1,
+              whiteSpace: 'nowrap',
             }}
           >
-            핵심 인사이트, 삶의 철학, 실천 방법 — AI가 당신의 나침반이 되어드립니다
+            AI가 책의 정수를 인사이트 · 철학 · 실천 슬라이드로 담아드립니다
           </div>
         </div>
 
-        {/* 하단: URL + 슬라이드 미니 프리뷰 */}
+        {/* 하단: 특징 태그 + 도메인 */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <div style={{ display: 'flex', gap: 24 }}>
             {['무료 이용', '회원가입 불필요', '한국어·영어'].map((tag) => (
@@ -133,14 +133,7 @@ export default function OGImage() {
                   fontSize: 18,
                 }}
               >
-                <div
-                  style={{
-                    width: 8,
-                    height: 8,
-                    background: '#818cf8',
-                    borderRadius: '50%',
-                  }}
-                />
+                <div style={{ width: 8, height: 8, background: '#818cf8', borderRadius: '50%' }} />
                 {tag}
               </div>
             ))}
@@ -148,42 +141,103 @@ export default function OGImage() {
           <span style={{ color: 'rgba(165,180,252,0.5)', fontSize: 18 }}>lumenbooks.ai</span>
         </div>
 
-        {/* 우측 장식: 슬라이드 카드 프리뷰 */}
+        {/* 우측: 펼쳐진 책 일러스트 */}
         <div
           style={{
             position: 'absolute',
-            right: 72,
-            top: '50%',
-            transform: 'translateY(-50%)',
+            right: 80,
+            top: 175,
             display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
+            boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
           }}
         >
-          {[
-            { bg: '#1e1b4b', label: 'COVER', w: 180 },
-            { bg: '#0f172a', label: 'SUMMARY', w: 160 },
-            { bg: '#1c1500', label: 'CORE', w: 140 },
-          ].map((card) => (
+          {/* 왼쪽 페이지 */}
+          <div
+            style={{
+              width: 136,
+              height: 280,
+              background: 'rgba(226,232,255,0.11)',
+              borderRadius: '6px 0 0 6px',
+              border: '1px solid rgba(165,180,252,0.22)',
+              borderRight: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              padding: '22px 16px 18px 16px',
+              gap: 0,
+            }}
+          >
+            {/* 챕터 제목 */}
+            <div style={{ width: 72, height: 4, background: 'rgba(165,180,252,0.7)', borderRadius: 2, marginBottom: 6 }} />
+            <div style={{ width: 52, height: 3, background: 'rgba(165,180,252,0.35)', borderRadius: 2, marginBottom: 16 }} />
+            {/* 본문 줄 */}
+            {[88, 100, 74, 100, 82, 100, 68, 94].map((w, i) => (
+              <div key={i} style={{ width: w, height: 2, background: 'rgba(165,180,252,0.18)', borderRadius: 1, marginBottom: 8 }} />
+            ))}
+            {/* 하이라이트 문장 */}
+            <div style={{ display: 'flex', marginTop: 10 }}>
+              <div style={{ width: 3, background: 'rgba(165,180,252,0.6)', borderRadius: 2, marginRight: 8 }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                <div style={{ width: 96, height: 2, background: 'rgba(165,180,252,0.45)', borderRadius: 1 }} />
+                <div style={{ width: 76, height: 2, background: 'rgba(165,180,252,0.45)', borderRadius: 1 }} />
+              </div>
+            </div>
+            {/* 페이지 번호 */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}>
+              <div style={{ width: 18, height: 2, background: 'rgba(165,180,252,0.3)', borderRadius: 1 }} />
+            </div>
+          </div>
+
+          {/* 책등 (spine) */}
+          <div
+            style={{
+              width: 12,
+              height: 280,
+              background: 'linear-gradient(to right, rgba(79,70,229,0.7), rgba(99,102,241,0.4))',
+              display: 'flex',
+            }}
+          />
+
+          {/* 오른쪽 페이지 */}
+          <div
+            style={{
+              width: 136,
+              height: 280,
+              background: 'rgba(226,232,255,0.07)',
+              borderRadius: '0 6px 6px 0',
+              border: '1px solid rgba(165,180,252,0.15)',
+              borderLeft: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              padding: '22px 16px 18px 16px',
+              gap: 0,
+            }}
+          >
+            {/* 본문 줄 */}
+            {[82, 100, 66, 100, 78, 100, 90, 62].map((w, i) => (
+              <div key={i} style={{ width: w, height: 2, background: 'rgba(165,180,252,0.14)', borderRadius: 1, marginBottom: 8 }} />
+            ))}
+            {/* 빛나는 인사이트 박스 */}
             <div
-              key={card.label}
               style={{
-                width: card.w,
-                height: 100,
-                background: card.bg,
-                borderRadius: 12,
-                border: '1px solid rgba(99,102,241,0.3)',
+                marginTop: 12,
+                background: 'rgba(165,180,252,0.12)',
+                border: '1px solid rgba(165,180,252,0.25)',
+                borderRadius: 6,
+                padding: '10px 10px',
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
+                flexDirection: 'column',
+                gap: 6,
               }}
             >
-              <span style={{ color: 'rgba(165,180,252,0.4)', fontSize: 11, fontWeight: 600, letterSpacing: '0.1em' }}>
-                {card.label}
-              </span>
+              <div style={{ width: 100, height: 2, background: 'rgba(165,180,252,0.5)', borderRadius: 1 }} />
+              <div style={{ width: 80, height: 2, background: 'rgba(165,180,252,0.5)', borderRadius: 1 }} />
+              <div style={{ width: 60, height: 2, background: 'rgba(165,180,252,0.5)', borderRadius: 1 }} />
             </div>
-          ))}
+            {/* 페이지 번호 */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 18 }}>
+              <div style={{ width: 18, height: 2, background: 'rgba(165,180,252,0.22)', borderRadius: 1 }} />
+            </div>
+          </div>
         </div>
       </div>
     ),
