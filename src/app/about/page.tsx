@@ -85,6 +85,24 @@ export default function AboutPage() {
         </section>
 
         <section>
+          <h2 className="text-xl font-semibold mb-4">저작권 안내</h2>
+          <div className="rounded-lg border border-border bg-muted/40 p-5 space-y-3 text-sm leading-7">
+            <p>
+              Lumen Books의 AI 요약은 <strong>참고 및 교육 목적</strong>으로 제공됩니다.
+              원저작물의 내용을 AI가 재해석·요약한 것으로, 원문을 그대로 복제하지 않습니다.
+            </p>
+            <p>
+              각 책의 저작권은 원저작자 및 출판사에 있으며, 본 서비스의 요약은 원서를 대체하지 않습니다.
+              요약을 통해 흥미가 생기셨다면 원서 구입을 적극 권장합니다.
+            </p>
+            <p>
+              저작권 관련 이의 제기 또는 특정 책 요약 삭제를 요청하시려면
+              아래 이메일로 연락해 주시면 신속히 처리해드립니다.
+            </p>
+          </div>
+        </section>
+
+        <section>
           <h2 className="text-xl font-semibold mb-4">문의 및 피드백</h2>
           <p>
             서비스 개선 의견, 오류 신고, 제휴 문의는 아래로 연락해 주세요.
@@ -92,8 +110,8 @@ export default function AboutPage() {
           </p>
           <p className="mt-3">
             이메일:{' '}
-            <a href="mailto:hello@lumenbooks.ai" className="text-primary underline">
-              hello@lumenbooks.ai
+            <a href="mailto:yhs1554@naver.com" className="text-primary underline">
+              yhs1554@naver.com
             </a>
           </p>
         </section>

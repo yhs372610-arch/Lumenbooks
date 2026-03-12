@@ -35,9 +35,13 @@ export default function Footer() {
             </Link>
           </div>
         </div>
-        <p className="mt-4 text-[11px]">
-          © {currentYear} {SERVICE_NAME}. All rights reserved. · AI 요약은 참고용이며 원서를 대체하지 않습니다.
-        </p>
+        <div className="mt-4 space-y-1 text-[11px]">
+          <p>© {currentYear} {SERVICE_NAME}. All rights reserved.</p>
+          <p>
+            본 서비스의 AI 요약은 참고 및 교육 목적으로 제공되며, 원저작물을 대체하지 않습니다.
+            요약 내용의 저작권은 각 원저작자에게 있습니다. 원서 구입을 권장합니다.
+          </p>
+        </div>
       </div>
     </footer>
   );
