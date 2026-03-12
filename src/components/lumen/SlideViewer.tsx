@@ -212,42 +212,31 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '8px',
+            gap: '6px',
             color: 'rgba(255,255,255,0.6)',
             background: 'none',
             border: 'none',
             cursor: 'pointer',
-            fontSize: '14px',
+            fontSize: '13px',
             fontWeight: 500,
-            padding: '6px 12px',
+            padding: '6px 10px',
             borderRadius: '8px',
             transition: 'color 0.2s',
+            whiteSpace: 'nowrap',  // 줄바꿈 방지
+            flexShrink: 0,         // 공간 부족해도 축소 금지
           }}
           onMouseEnter={(e) => (e.currentTarget.style.color = '#ffffff')}
           onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255,255,255,0.6)')}
         >
-          ← 새 책 검색
+          ← 다른 책 보기
         </button>
 
-        <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '13px' }}>
+        <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '13px', flexShrink: 0 }}>
           {currentIndex + 1} / {summary.slides.length}
         </div>
 
-        {/* 오른쪽: 책 제목 + 액션 버튼들 */}
+        {/* 오른쪽: 액션 버튼들 (책 제목 제거 — 슬라이드에 이미 표시됨) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div
-            style={{
-              color: 'rgba(255,255,255,0.6)',
-              fontSize: '13px',
-              fontWeight: 500,
-              maxWidth: '120px',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {summary.bookTitle}
-          </div>
 
           {/* 책 구매하기 버튼 */}
           <div style={{ position: 'relative' }}>
