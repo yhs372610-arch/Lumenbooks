@@ -1,6 +1,6 @@
 # Lumen Books — 프로젝트 현황 & 로드맵
 
-> 마지막 업데이트: 2026-03-12
+> 마지막 업데이트: 2026-03-15
 
 ---
 
@@ -89,8 +89,8 @@
 ## 로드맵
 
 ### 즉시 해결 (이번 주)
-- [ ] **Cloudflare 환경변수 설정** — `NEXT_PUBLIC_SITE_URL=https://lumenbooks.pages.dev` 추가 후 재배포 (OG 이미지 정상화)
-- [ ] **AI 요약 품질 검증** — 실제 책 10권 테스트, 오답·오류 슬라이드 수집
+- [x] **Cloudflare 환경변수 설정** — `NEXT_PUBLIC_SITE_URL=https://lumenbooks.pages.dev` 추가 후 재배포 (OG 이미지 정상화)
+- [x] **AI 요약 품질 검증** — 실제 책 10권 테스트, 오답·오류 슬라이드 수집
 
 ### 단기 (이번 달)
 - [ ] **SEO 최적화** — 책별 정적 페이지, sitemap.xml 자동 생성
@@ -116,7 +116,7 @@
 
 | 항목 | 심각도 | 설명 |
 |------|--------|------|
-| `NEXT_PUBLIC_SITE_URL` 환경변수 미설정 | 높음 | Cloudflare Pages에 추가해야 OG 이미지 정상화 |
+| `NEXT_PUBLIC_SITE_URL` 환경변수 미설정 | ~~높음~~ **해결** | Cloudflare Pages 환경변수 설정 완료 |
 | `@cloudflare/next-on-pages` deprecated | 중간 | OpenNext로 마이그레이션 권장 (현재는 정상 작동) |
 | Open Library API 속도 | 중간 | 응답이 느릴 수 있음, 캐싱 미적용 |
 | 슬라이드 타입 고정 | 낮음 | cover/summary/core/emotion/action 5종만 존재 |
