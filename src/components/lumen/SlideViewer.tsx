@@ -357,7 +357,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
 
                   {/* YES24 — 링크프라이스 제휴 딥링크 (수익화) */}
                   <a
-                    href={`https://linkmoa.kr/click.php?m=yes24&a=A100703183&l=9999&l_cd1=3&l_cd2=0&tu=${encodeURIComponent(`https://www.yes24.com/Product/Search?domain=BOOK&query=${encodeURIComponent(summary.bookTitle)}`)}`}
+                    href={`https://linkmoa.kr/click.php?m=yes24&a=A100703183&l=9999&l_cd1=3&l_cd2=0&tu=${encodeURIComponent(`https://www.yes24.com/Product/Search?domain=BOOK&query=${summary.bookTitle}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setShowBuyMenu(false)}
