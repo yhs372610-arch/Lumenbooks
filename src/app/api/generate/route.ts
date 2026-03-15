@@ -22,6 +22,12 @@ const requestSchema = z.object({
       (s) => !/[<>{}|\\^`]/.test(s),
       '유효하지 않은 문자가 포함되어 있습니다.'
     ),
+  // 저자 정보 (선택사항) — 동명이책 구분에 사용
+  author: z
+    .string()
+    .max(100)
+    .refine((s) => !/[<>{}|\\^`]/.test(s), '유효하지 않은 문자가 포함되어 있습니다.')
+    .optional(),
   language: z.enum(['ko', 'en']).default('ko'),
   theme: z.enum(['cosmic', 'midnight', 'ocean', 'ember', 'sage']).default('cosmic'),
 });
@@ -64,10 +70,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { bookTitle, language, theme } = parsed.data;
+  const { bookTitle, author, language, theme } = parsed.data;
 
   try {
-    const summary = await generateBookSummary(bookTitle, language);
+    // 저자 정보가 있으면 AI에 전달하여 동명이책 혼동 방지
+    const summary = await generateBookSummary(bookTitle, language, author);
     // 책 표지 이미지를 병렬로 검색 (실패해도 요약 결과에 영향 없음)
     const coverImageUrl = await fetchBookCover(summary.bookTitle, summary.author);
     const data = { ...summary, ...(coverImageUrl ? { coverImageUrl } : {}), theme, language };
@@ -79,7 +86,7 @@ export async function POST(req: NextRequest) {
     if (message.includes('429') || message.toLowerCase().includes('quota')) {
       if (process.env.OPENAI_API_KEY) {
         try {
-          const summary = await generateWithOpenAI(bookTitle, language);
+          const summary = await generateWithOpenAI(bookTitle, language, author);
           const coverImageUrl = await fetchBookCover(summary.bookTitle, summary.author);
           const data = { ...summary, ...(coverImageUrl ? { coverImageUrl } : {}), theme, language };
           return NextResponse.json<GenerateResponse>({ success: true, data });
@@ -107,7 +114,7 @@ export async function POST(req: NextRequest) {
     // Try OpenAI fallback for other Gemini errors if key is available
     if (process.env.OPENAI_API_KEY) {
       try {
-        const summary = await generateWithOpenAI(bookTitle, language);
+        const summary = await generateWithOpenAI(bookTitle, language, author);
         const coverImageUrl = await fetchBookCover(summary.bookTitle, summary.author);
         const data = { ...summary, ...(coverImageUrl ? { coverImageUrl } : {}), theme, language };
         return NextResponse.json<GenerateResponse>({ success: true, data });

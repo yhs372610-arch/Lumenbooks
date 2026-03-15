@@ -88,12 +88,23 @@ const LANG_CONFIG = {
   },
 };
 
-const PROMPT = (bookTitle: string, language: 'ko' | 'en' = 'ko') => {
+const PROMPT = (bookTitle: string, language: 'ko' | 'en' = 'ko', author?: string) => {
   const L = LANG_CONFIG[language];
   const safe = sanitizeForPrompt(bookTitle); // Prompt Injection 방어
-  return `${L.instruction} Analyze "${safe}" and create a presentation-style summary.
+  const safeAuthor = author ? sanitizeForPrompt(author) : null;
 
-CRITICAL: The "author" field must be the REAL, ACTUAL author of this specific book. Do not confuse with other books that have similar titles or themes. If you are not certain about the author, use "Unknown" rather than guessing.
+  // 저자 정보가 있을 때와 없을 때 프롬프트 분기
+  const authorContext = safeAuthor
+    ? `The book to analyze is "${safe}" written by ${safeAuthor}. Use ONLY information about THIS specific book by THIS specific author — do NOT confuse with other books that share the same title.`
+    : `Analyze "${safe}" and create a presentation-style summary.`;
+
+  const authorField = safeAuthor
+    ? `CRITICAL: The "author" field MUST be "${safeAuthor}". Use this exact name.`
+    : `CRITICAL: The "author" field must be the REAL, ACTUAL author of this specific book. Do not confuse with other books that have similar titles or themes. If you are not certain about the author, use "Unknown" rather than guessing.`;
+
+  return `${L.instruction} ${authorContext}
+
+${authorField}
 
 Return only a JSON object with no markdown, no code fences, no explanation. Follow this exact structure (you must generate ALL 7 slides):
 {
@@ -177,7 +188,7 @@ function validateSlides(slides: unknown[]): slides is Slide[] {
   );
 }
 
-export async function generateBookSummary(bookTitle: string, language: 'ko' | 'en' = 'ko'): Promise<BookSummary> {
+export async function generateBookSummary(bookTitle: string, language: 'ko' | 'en' = 'ko', author?: string): Promise<BookSummary> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured');
@@ -193,7 +204,7 @@ export async function generateBookSummary(bookTitle: string, language: 'ko' | 'e
     },
   });
 
-  const result = await model.generateContent(PROMPT(bookTitle, language));
+  const result = await model.generateContent(PROMPT(bookTitle, language, author));
   const text = result.response.text();
 
   let parsed: unknown;
@@ -215,7 +226,7 @@ export async function generateBookSummary(bookTitle: string, language: 'ko' | 'e
   };
 }
 
-export async function generateWithOpenAI(bookTitle: string, language: 'ko' | 'en' = 'ko'): Promise<BookSummary> {
+export async function generateWithOpenAI(bookTitle: string, language: 'ko' | 'en' = 'ko', author?: string): Promise<BookSummary> {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new Error('OPENAI_API_KEY is not configured');
@@ -229,7 +240,7 @@ export async function generateWithOpenAI(bookTitle: string, language: 'ko' | 'en
     messages: [
       {
         role: 'user',
-        content: PROMPT(bookTitle, language),
+        content: PROMPT(bookTitle, language, author),
       },
     ],
     response_format: { type: 'json_object' },

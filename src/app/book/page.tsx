@@ -145,7 +145,7 @@ export default function BookPage() {
 
   const handleSubmit = async (
     bookTitle: string,
-    options: { theme: ThemeName; language: Language } = { theme: 'cosmic', language: 'ko' }
+    options: { theme: ThemeName; language: Language; author?: string } = { theme: 'cosmic', language: 'ko' }
   ) => {
     setState('LOADING');
     setCurrentTitle(bookTitle);
@@ -155,7 +155,13 @@ export default function BookPage() {
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bookTitle, theme: options.theme, language: options.language }),
+        body: JSON.stringify({
+          bookTitle,
+          theme: options.theme,
+          language: options.language,
+          // 저자 정보가 있을 때만 포함 (동명이책 구분)
+          ...(options.author ? { author: options.author } : {}),
+        }),
       });
 
       const json: GenerateResponse = await res.json();

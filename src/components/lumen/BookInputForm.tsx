@@ -11,7 +11,7 @@ import { THEME_META, type ThemeName } from '@/lib/themes';
 import type { Language } from '@/types/slides';
 
 interface BookInputFormProps {
-  onSubmit: (bookTitle: string, options: { theme: ThemeName; language: Language }) => void;
+  onSubmit: (bookTitle: string, options: { theme: ThemeName; language: Language; author?: string }) => void;
   isLoading?: boolean;
 }
 
@@ -30,7 +30,8 @@ interface BookSearchResult {
 async function searchBooks(query: string, signal: AbortSignal): Promise<BookSearchResult[]> {
   if (!query.trim()) return [];
   const q = encodeURIComponent(query);
-  const url = `https://openlibrary.org/search.json?q=${q}&limit=5&fields=key,title,author_name,cover_i`;
+  // limit=10으로 늘려서 동명이책도 더 많이 표시
+  const url = `https://openlibrary.org/search.json?q=${q}&limit=10&fields=key,title,author_name,cover_i`;
   const res = await fetch(url, { signal });
   if (!res.ok) return [];
   const data = (await res.json()) as {
@@ -56,6 +57,9 @@ async function searchBooks(query: string, signal: AbortSignal): Promise<BookSear
 
 export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProps) {
   const [bookTitle, setBookTitle] = useState('');
+  const [author, setAuthor] = useState('');
+  // 드롭다운에서 자동으로 저자가 채워졌는지 여부 (자동 채움 표시용)
+  const [authorAutoFilled, setAuthorAutoFilled] = useState(false);
   const [error, setError] = useState('');
   const [selectedTheme, setSelectedTheme] = useState<ThemeName>('cosmic');
   const [selectedLanguage, setSelectedLanguage] = useState<Language>('ko');
@@ -121,11 +125,16 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
     }, 300);
   }, [error]);
 
-  // 검색 결과 책 선택
-  const selectBook = (title: string) => {
+  // 드롭다운에서 책 선택 — 제목과 저자 동시에 채움
+  const selectBook = (title: string, authors: string[]) => {
     setBookTitle(title);
     setShowDropdown(false);
     setError('');
+    // 저자 정보가 있으면 첫 번째 저자를 자동으로 채움
+    if (authors.length > 0) {
+      setAuthor(authors[0]);
+      setAuthorAutoFilled(true);
+    }
   };
 
   const handleSubmit = () => {
@@ -140,7 +149,13 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
     }
     setError('');
     setShowDropdown(false);
-    onSubmit(trimmed, { theme: selectedTheme, language: selectedLanguage });
+    const trimmedAuthor = author.trim();
+    onSubmit(trimmed, {
+      theme: selectedTheme,
+      language: selectedLanguage,
+      // 저자 입력값이 있을 때만 전달
+      ...(trimmedAuthor ? { author: trimmedAuthor } : {}),
+    });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -148,9 +163,11 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
     if (e.key === 'Escape') setShowDropdown(false);
   };
 
-  // 제목 클릭 시 입력창에 채우기
+  // 추천 책·히스토리 클릭 시 제목만 채우기 (저자 초기화)
   const selectTitle = (title: string) => {
     setBookTitle(title);
+    setAuthor('');
+    setAuthorAutoFilled(false);
     setError('');
     setShowDropdown(false);
   };
@@ -206,7 +223,7 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
                     searchResults.map((book) => (
                       <button
                         key={book.id}
-                        onMouseDown={(e) => { e.preventDefault(); selectBook(book.title); }}
+                        onMouseDown={(e) => { e.preventDefault(); selectBook(book.title, book.authors); }}
                         className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-primary/5 transition-colors border-b border-border/50 last:border-0"
                       >
                         {/* 책 표지 썸네일 */}
@@ -262,6 +279,40 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
               요약하기
             </Button>
           </div>
+
+          {/* 저자 입력 필드 — 드롭다운 선택 시 자동 채워짐, 직접 입력도 가능 */}
+          <div className="relative flex items-center gap-2">
+            <Input
+              value={author}
+              onChange={(e) => {
+                setAuthor(e.target.value);
+                setAuthorAutoFilled(false);
+              }}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(); }}
+              placeholder="저자 (선택사항) — 동명이책 구분에 도움이 돼요"
+              className="flex-1 text-sm"
+              disabled={isLoading}
+            />
+            {/* 자동 채움 배지 + 초기화 버튼 */}
+            {author && (
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                {authorAutoFilled && (
+                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full"
+                    style={{ background: 'hsl(var(--primary)/0.12)', color: 'hsl(var(--primary))' }}>
+                    자동입력
+                  </span>
+                )}
+                <button
+                  onMouseDown={(e) => { e.preventDefault(); setAuthor(''); setAuthorAutoFilled(false); }}
+                  className="text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+                  tabIndex={-1}
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+            )}
+          </div>
+
           {error && (
             <p className="text-sm text-destructive text-left">{error}</p>
           )}
