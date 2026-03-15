@@ -35,6 +35,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
   const [shareToast, setShareToast] = useState(false); // 공유 URL 복사 완료 토스트
   const [isSharing, setIsSharing] = useState(false);   // 공유 링크 생성 중 여부
   const [showBuyMenu, setShowBuyMenu] = useState(false); // 책 구매 드롭다운 표시 여부
+  const [isLoadingAladinLink, setIsLoadingAladinLink] = useState(false); // 알라딘 TTB 링크 로딩 중
   const slideRef = useRef<HTMLDivElement>(null);
   // PDF 렌더링용 숨겨진 컨테이너
   const pdfContainerRef = useRef<HTMLDivElement>(null);
@@ -165,6 +166,27 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
       }
     } finally {
       setIsSharing(false);
+    }
+  };
+
+  // 알라딘 TTB API로 책 링크 조회 후 새 탭으로 이동
+  const handleAladinClick = async () => {
+    if (isLoadingAladinLink) return;
+    setIsLoadingAladinLink(true);
+    setShowBuyMenu(false);
+    try {
+      const res = await fetch(`/api/book-link?title=${encodeURIComponent(summary.bookTitle)}`);
+      const json = await res.json();
+      window.open(json.url, '_blank', 'noopener,noreferrer');
+    } catch {
+      // API 오류 시 일반 알라딘 검색 페이지로 폴백
+      window.open(
+        `https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${encodeURIComponent(summary.bookTitle)}&SearchTarget=Book`,
+        '_blank',
+        'noopener,noreferrer'
+      );
+    } finally {
+      setIsLoadingAladinLink(false);
     }
   };
 
@@ -309,53 +331,73 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
                   >
                     구매처 선택
                   </p>
-                  {[
-                    {
-                      label: '교보문고',
-                      // ⚠️ 아래 URL을 교보문고 파트너스 제휴 링크로 교체하세요
-                      href: `https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(summary.bookTitle)}`,
+                  {/* 교보문고 — 일반 검색 링크 */}
+                  <a
+                    href={`https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(summary.bookTitle)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setShowBuyMenu(false)}
+                    style={{
+                      display: 'block',
+                      padding: '8px 10px',
+                      borderRadius: '6px',
+                      fontSize: '13px',
+                      fontWeight: 500,
                       color: '#60a5fa',
-                    },
-                    {
-                      label: '알라딘',
-                      // ⚠️ 아래 URL을 알라딘 제휴 링크로 교체하세요
-                      href: `https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${encodeURIComponent(summary.bookTitle)}&SearchTarget=Book`,
-                      color: '#34d399',
-                    },
-                    {
-                      label: 'YES24',
-                      // ⚠️ 아래 URL을 YES24 제휴 링크로 교체하세요
-                      href: `https://www.yes24.com/Product/Search?domain=BOOK&query=${encodeURIComponent(summary.bookTitle)}`,
+                      textDecoration: 'none',
+                      transition: 'background 0.15s',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.07)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    교보문고에서 구매 →
+                  </a>
+
+                  {/* 알라딘 — TTB API로 정확한 상품 페이지 링크 조회 */}
+                  <button
+                    onClick={handleAladinClick}
+                    disabled={isLoadingAladinLink}
+                    style={{
+                      display: 'block',
+                      width: '100%',
+                      textAlign: 'left',
+                      padding: '8px 10px',
+                      borderRadius: '6px',
+                      fontSize: '13px',
+                      fontWeight: 500,
+                      color: isLoadingAladinLink ? 'rgba(52,211,153,0.5)' : '#34d399',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: isLoadingAladinLink ? 'wait' : 'pointer',
+                      transition: 'background 0.15s',
+                    }}
+                    onMouseEnter={(e) => { if (!isLoadingAladinLink) e.currentTarget.style.background = 'rgba(255,255,255,0.07)'; }}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    {isLoadingAladinLink ? '링크 조회 중...' : '알라딘에서 구매 →'}
+                  </button>
+
+                  {/* YES24 — 일반 검색 링크 */}
+                  <a
+                    href={`https://www.yes24.com/Product/Search?domain=BOOK&query=${encodeURIComponent(summary.bookTitle)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setShowBuyMenu(false)}
+                    style={{
+                      display: 'block',
+                      padding: '8px 10px',
+                      borderRadius: '6px',
+                      fontSize: '13px',
+                      fontWeight: 500,
                       color: '#f472b6',
-                    },
-                  ].map((store) => (
-                    <a
-                      key={store.label}
-                      href={store.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setShowBuyMenu(false)}
-                      style={{
-                        display: 'block',
-                        padding: '8px 10px',
-                        borderRadius: '6px',
-                        fontSize: '13px',
-                        fontWeight: 500,
-                        color: store.color,
-                        textDecoration: 'none',
-                        transition: 'background 0.15s',
-                      }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.background =
-                          'rgba(255,255,255,0.07)')
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.background = 'transparent')
-                      }
-                    >
-                      {store.label}에서 구매 →
-                    </a>
-                  ))}
+                      textDecoration: 'none',
+                      transition: 'background 0.15s',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.07)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    YES24에서 구매 →
+                  </a>
                 </div>
               </>
             )}
