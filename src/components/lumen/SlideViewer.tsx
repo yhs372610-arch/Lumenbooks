@@ -295,7 +295,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
               책 구매
             </button>
 
-            {/* 구매처 드롭다운 — 교보문고·알라딘·YES24 */}
+            {/* 구매처 드롭다운 — 알라딘(TTB 제휴)·YES24(링크프라이스 제휴) */}
             {showBuyMenu && (
               <>
                 {/* 바깥 클릭 시 닫기용 투명 오버레이 */}
@@ -331,28 +331,6 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
                   >
                     구매처 선택
                   </p>
-                  {/* 교보문고 — 일반 검색 링크 */}
-                  <a
-                    href={`https://search.kyobobook.co.kr/search?keyword=${encodeURIComponent(summary.bookTitle)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setShowBuyMenu(false)}
-                    style={{
-                      display: 'block',
-                      padding: '8px 10px',
-                      borderRadius: '6px',
-                      fontSize: '13px',
-                      fontWeight: 500,
-                      color: '#60a5fa',
-                      textDecoration: 'none',
-                      transition: 'background 0.15s',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.07)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                  >
-                    교보문고에서 구매 →
-                  </a>
-
                   {/* 알라딘 — TTB API로 정확한 상품 페이지 링크 조회 */}
                   <button
                     onClick={handleAladinClick}
@@ -377,9 +355,9 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
                     {isLoadingAladinLink ? '링크 조회 중...' : '알라딘에서 구매 →'}
                   </button>
 
-                  {/* YES24 — 일반 검색 링크 */}
+                  {/* YES24 — 링크프라이스 제휴 딥링크 (수익화) */}
                   <a
-                    href={`https://www.yes24.com/Product/Search?domain=BOOK&query=${encodeURIComponent(summary.bookTitle)}`}
+                    href={`https://linkmoa.kr/click.php?m=yes24&a=A100703183&l=9999&l_cd1=3&l_cd2=0&tu=${encodeURIComponent(`https://www.yes24.com/Product/Search?domain=BOOK&query=${encodeURIComponent(summary.bookTitle)}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => setShowBuyMenu(false)}
