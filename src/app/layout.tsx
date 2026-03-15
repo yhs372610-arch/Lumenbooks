@@ -130,6 +130,8 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+        {/* Google AdSense 소유권 확인 메타태그 */}
+        <meta name="google-adsense-account" content="ca-pub-2294317138083729" />
         {/* Google AdSense — NEXT_PUBLIC_ADSENSE_ID 설정 시 자동 활성화 */}
         {adsenseId && (
           <Script
