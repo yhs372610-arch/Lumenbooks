@@ -142,7 +142,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
         body: JSON.stringify(summary),
       });
       const json = await res.json();
-      const url = `${window.location.origin}/book?id=${json.id}`;
+      const url = `${window.location.origin}/book/${json.id}`;
 
       try {
         await navigator.clipboard.writeText(url);

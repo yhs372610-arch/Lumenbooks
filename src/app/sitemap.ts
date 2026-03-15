@@ -2,7 +2,8 @@ import type { MetadataRoute } from 'next';
 
 // 구글 검색 색인용 사이트맵 — 공개 페이지만 포함
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://lumenbooks.ai';
+  // 환경변수 우선, 없으면 기본 도메인 사용
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lumenbooks.ai';
   const now = new Date();
 
   return [

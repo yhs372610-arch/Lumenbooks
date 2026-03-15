@@ -71,6 +71,48 @@ export const metadata: Metadata = {
   },
 };
 
+// JSON-LD 구조화 데이터 — 구글 리치 결과(Rich Results) 대상
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${siteConfig.url}/#organization`,
+      name: siteConfig.name,
+      url: siteConfig.url,
+      description: siteConfig.shortDescription,
+      contactPoint: {
+        '@type': 'ContactPoint',
+        email: 'yhs1554@naver.com',
+        contactType: 'customer support',
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${siteConfig.url}/#website`,
+      url: siteConfig.url,
+      name: siteConfig.name,
+      description: siteConfig.description,
+      publisher: { '@id': `${siteConfig.url}/#organization` },
+      inLanguage: 'ko-KR',
+    },
+    {
+      '@type': 'WebApplication',
+      '@id': `${siteConfig.url}/#webapp`,
+      name: siteConfig.name,
+      url: `${siteConfig.url}/book`,
+      description: siteConfig.description,
+      applicationCategory: 'EducationApplication',
+      operatingSystem: 'Web',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'KRW',
+      },
+    },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -83,6 +125,11 @@ export default function RootLayout({
   return (
     <html suppressHydrationWarning>
       <head>
+        {/* JSON-LD 구조화 데이터 — Organization, WebSite, WebApplication */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
         {/* Google AdSense — NEXT_PUBLIC_ADSENSE_ID 설정 시 자동 활성화 */}
         {adsenseId && (
           <Script
