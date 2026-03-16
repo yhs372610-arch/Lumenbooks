@@ -376,28 +376,6 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
                   >
                     YES24에서 구매 →
                   </a>
-
-                  {/* 네이버 책 — 네이버 쇼핑 도서 검색 연결 */}
-                  <a
-                    href={`https://search.shopping.naver.com/book/search?query=${encodeURIComponent(summary.bookTitle)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setShowBuyMenu(false)}
-                    style={{
-                      display: 'block',
-                      padding: '8px 10px',
-                      borderRadius: '6px',
-                      fontSize: '13px',
-                      fontWeight: 500,
-                      color: '#03c75a',
-                      textDecoration: 'none',
-                      transition: 'background 0.15s',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.07)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                  >
-                    네이버 책에서 구매 →
-                  </a>
                 </div>
               </>
             )}
