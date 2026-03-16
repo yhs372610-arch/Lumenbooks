@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Download, Share2, FileDown, Check, ShoppingCart } from 'lucide-react';
+import { Download, Share2, FileDown, Check, ShoppingCart, Images } from 'lucide-react';
 import type { BookSummary } from '@/types/slides';
 import SlideCard from './SlideCard';
 import { encodeSummary } from '@/lib/share';
@@ -36,6 +36,8 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
   const [isSharing, setIsSharing] = useState(false);   // 공유 링크 생성 중 여부
   const [showBuyMenu, setShowBuyMenu] = useState(false); // 책 구매 드롭다운 표시 여부
   const [isLoadingAladinLink, setIsLoadingAladinLink] = useState(false); // 알라딘 TTB 링크 로딩 중
+  const [isMobile, setIsMobile] = useState(false); // 모바일 여부 (화면 폭 640px 미만)
+  const [isExportingZip, setIsExportingZip] = useState(false); // 전체 슬라이드 ZIP 저장 중
   const slideRef = useRef<HTMLDivElement>(null);
   // PDF 렌더링용 숨겨진 컨테이너
   const pdfContainerRef = useRef<HTMLDivElement>(null);
@@ -63,6 +65,14 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [goNext, goPrev, onClose]);
+
+  // 화면 크기 감지 — 모바일 레이아웃 전환
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 640);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
 
   const touchStartX = useRef(0);
 
@@ -127,6 +137,39 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
       console.error('PDF 내보내기 실패:', err);
     } finally {
       setIsExportingPdf(false);
+    }
+  };
+
+  // 전체 슬라이드를 개별 PNG로 묶어 ZIP 파일로 다운로드
+  const handleExportZip = async () => {
+    if (!pdfContainerRef.current || isExportingZip) return;
+    setIsExportingZip(true);
+    try {
+      const { toPng } = await import('html-to-image');
+      const JSZip = (await import('jszip')).default;
+
+      const zip = new JSZip();
+      const slideEls = pdfContainerRef.current.children;
+
+      for (let i = 0; i < slideEls.length; i++) {
+        const el = slideEls[i] as HTMLElement;
+        const dataUrl = await toPng(el, { pixelRatio: 2, cacheBust: true });
+        // data:image/png;base64,XXX → base64 부분만 추출
+        const base64 = dataUrl.split(',')[1];
+        zip.file(`${summary.bookTitle}-${String(i + 1).padStart(2, '0')}.png`, base64, { base64: true });
+      }
+
+      const blob = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = `${summary.bookTitle}-slides.zip`;
+      link.href = url;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('ZIP 저장 실패:', err);
+    } finally {
+      setIsExportingZip(false);
     }
   };
 
@@ -244,13 +287,14 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
             padding: '6px 10px',
             borderRadius: '8px',
             transition: 'color 0.2s',
-            whiteSpace: 'nowrap',  // 줄바꿈 방지
-            flexShrink: 0,         // 공간 부족해도 축소 금지
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
           }}
           onMouseEnter={(e) => (e.currentTarget.style.color = '#ffffff')}
           onMouseLeave={(e) => (e.currentTarget.style.color = 'rgba(255,255,255,0.6)')}
         >
-          ← 다른 책 보기
+          {/* 모바일에서는 화살표만, PC에서는 전체 텍스트 */}
+          {isMobile ? '←' : '← 다른 책 보기'}
         </button>
 
         <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '13px', flexShrink: 0 }}>
@@ -270,7 +314,10 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
                 alignItems: 'center',
                 gap: '6px',
                 height: '36px',
-                padding: '0 12px',
+                // 모바일: 정사각형 아이콘 버튼, PC: 텍스트 포함
+                padding: isMobile ? '0' : '0 12px',
+                width: isMobile ? '36px' : 'auto',
+                justifyContent: isMobile ? 'center' : 'flex-start',
                 borderRadius: '8px',
                 border: '1px solid rgba(251,191,36,0.4)',
                 background: showBuyMenu
@@ -282,6 +329,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
                 fontWeight: 600,
                 transition: 'all 0.2s',
                 whiteSpace: 'nowrap',
+                flexShrink: 0,
               }}
               onMouseEnter={(e) =>
                 (e.currentTarget.style.background = 'rgba(251,191,36,0.2)')
@@ -292,7 +340,8 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
               }
             >
               <ShoppingCart style={{ width: '14px', height: '14px' }} />
-              책 구매
+              {/* 모바일에서는 아이콘만 표시 */}
+              {!isMobile && '책 구매'}
             </button>
 
             {/* 구매처 드롭다운 — 알라딘(TTB 제휴)·YES24(링크프라이스 제휴) */}
@@ -317,7 +366,9 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
                     borderRadius: '10px',
                     padding: '6px',
                     zIndex: 20,
-                    minWidth: '160px',
+                    // 모바일: 화면 우측 여백 확보, PC: 최소 너비 보장
+                    minWidth: isMobile ? '150px' : '160px',
+                    maxWidth: 'calc(100vw - 24px)',
                     boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
                   }}
                 >
@@ -440,22 +491,43 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
             <Download style={{ width: '15px', height: '15px' }} />
           </button>
 
-          {/* 전체 슬라이드 PDF 내보내기 */}
-          <button
-            onClick={handleExportPdf}
-            disabled={isExportingPdf}
-            title="전체 슬라이드 PDF로 저장"
-            style={iconBtn(isExportingPdf)}
-            onMouseEnter={(e) =>
-              !isExportingPdf &&
-              (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')
-            }
-            onMouseLeave={(e) =>
-              (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')
-            }
-          >
-            <FileDown style={{ width: '15px', height: '15px' }} />
-          </button>
+          {/* 전체 슬라이드 이미지 ZIP 저장 — 모바일에서 숨김 */}
+          {!isMobile && (
+            <button
+              onClick={handleExportZip}
+              disabled={isExportingZip}
+              title="전체 슬라이드 이미지 ZIP 저장"
+              style={iconBtn(isExportingZip)}
+              onMouseEnter={(e) =>
+                !isExportingZip &&
+                (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')
+              }
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')
+              }
+            >
+              <Images style={{ width: '15px', height: '15px' }} />
+            </button>
+          )}
+
+          {/* 전체 슬라이드 PDF 내보내기 — 모바일에서 숨김 */}
+          {!isMobile && (
+            <button
+              onClick={handleExportPdf}
+              disabled={isExportingPdf}
+              title="전체 슬라이드 PDF로 저장"
+              style={iconBtn(isExportingPdf)}
+              onMouseEnter={(e) =>
+                !isExportingPdf &&
+                (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')
+              }
+              onMouseLeave={(e) =>
+                (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')
+              }
+            >
+              <FileDown style={{ width: '15px', height: '15px' }} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -606,6 +678,38 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
           →
         </button>
       </div>
+
+      {/* ZIP 저장 진행 오버레이 */}
+      {isExportingZip && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'rgba(0,0,0,0.7)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '12px',
+            zIndex: 100,
+          }}
+        >
+          <div
+            style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              border: '3px solid rgba(255,255,255,0.15)',
+              borderTopColor: '#ffffff',
+              animation: 'spin 0.8s linear infinite',
+            }}
+          />
+          <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: '14px' }}>
+            이미지 저장 중...
+          </p>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      )}
 
       {/* PDF 내보내기 진행 오버레이 */}
       {isExportingPdf && (

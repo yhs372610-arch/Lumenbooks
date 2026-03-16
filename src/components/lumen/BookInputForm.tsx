@@ -26,33 +26,15 @@ interface BookSearchResult {
   thumbnail?: string;
 }
 
-// Open Library API 호출 (무료, API 키 불필요)
+// /api/book-search 호출 (알라딘 우선, Open Library 폴백)
 async function searchBooks(query: string, signal: AbortSignal): Promise<BookSearchResult[]> {
   if (!query.trim()) return [];
-  const q = encodeURIComponent(query);
-  // limit=10으로 늘려서 동명이책도 더 많이 표시
-  const url = `https://openlibrary.org/search.json?q=${q}&limit=10&fields=key,title,author_name,cover_i`;
-  const res = await fetch(url, { signal });
+  const res = await fetch(
+    `/api/book-search?q=${encodeURIComponent(query)}`,
+    { signal }
+  );
   if (!res.ok) return [];
-  const data = (await res.json()) as {
-    docs?: {
-      key: string;
-      title?: string;
-      author_name?: string[];
-      cover_i?: number;
-    }[];
-  };
-  return (data.docs ?? [])
-    .filter((doc) => doc.title)
-    .map((doc) => ({
-      id: doc.key,
-      title: doc.title ?? '',
-      authors: doc.author_name ?? [],
-      // Open Library 표지 이미지 URL (S=소형, M=중형)
-      thumbnail: doc.cover_i
-        ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-S.jpg`
-        : undefined,
-    }));
+  return res.json() as Promise<BookSearchResult[]>;
 }
 
 export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProps) {
@@ -86,10 +68,7 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // 한국어 포함 여부 확인
-  const hasKorean = (text: string) => /[가-힣]/.test(text);
-
-  // 입력 변경 시 Open Library 검색 (디바운스 300ms)
+  // 입력 변경 시 책 검색 (디바운스 300ms, /api/book-search 호출)
   const handleInputChange = useCallback((value: string) => {
     setBookTitle(value);
     if (error) setError('');
@@ -112,8 +91,8 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
       try {
         const results = await searchBooks(value, signal);
         setSearchResults(results);
-        // 한국어 입력이면 결과가 없어도 드롭다운 표시 (영문 안내 힌트)
-        setShowDropdown(results.length > 0 || hasKorean(value));
+        // 결과가 있거나 결과가 없을 때 모두 드롭다운 표시 (안내 메시지 제공)
+        setShowDropdown(true);
       } catch (err) {
         // 취소된 요청은 무시 (AbortError)
         if ((err as Error).name === 'AbortError') return;
@@ -252,19 +231,17 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
                       </button>
                     ))
                   ) : (
-                    /* 한국어 입력 시 결과 없으면 영문 제목 안내 */
-                    hasKorean(bookTitle) && (
-                      <div className="flex items-start gap-2.5 px-3 py-3">
-                        <Search className="size-3.5 text-muted-foreground/60 mt-0.5 shrink-0" />
-                        <div className="text-xs text-muted-foreground leading-relaxed">
-                          <span className="font-medium text-foreground/70">검색 결과 없음</span>
-                          <br />
-                          검색 DB는 영어 위주입니다. 영문 제목으로 입력하면 더 정확해요.
-                          <br />
-                          <span className="text-muted-foreground/60">예: 사피엔스 → <span className="font-medium">Sapiens</span>, 넛지 → <span className="font-medium">Nudge</span></span>
-                        </div>
+                    /* 검색 결과 없을 때 안내 */
+                    <div className="flex items-start gap-2.5 px-3 py-3">
+                      <Search className="size-3.5 text-muted-foreground/60 mt-0.5 shrink-0" />
+                      <div className="text-xs text-muted-foreground leading-relaxed">
+                        <span className="font-medium text-foreground/70">검색 결과 없음</span>
+                        <br />
+                        제목을 좀 더 정확하게 입력하거나, 영문 제목으로도 시도해보세요.
+                        <br />
+                        <span className="text-muted-foreground/60">예: 사피엔스 → <span className="font-medium">Sapiens</span></span>
                       </div>
-                    )
+                    </div>
                   )}
                 </div>
               )}
