@@ -311,7 +311,10 @@ export default function SlideViewer({ summary, onClose, isSharedView = false }: 
         content: {
           title: `《${summary.bookTitle}》 핵심 요약`,
           description: 'AI가 분석한 핵심 내용을 슬라이드로 확인하세요. 책 속의 빛을, 더 많은 사람에게.',
-          imageUrl: summary.coverImageUrl || `${window.location.origin}/og-image.png`,
+          // /book/[id] 형태면 책별 동적 OG 이미지 사용, 아니면 사이트 기본 OG 이미지
+          imageUrl: url.includes('/book/') && !url.includes('?s=')
+            ? `${url}/opengraph-image`
+            : `${window.location.origin}/opengraph-image`,
           link: { mobileWebUrl: url, webUrl: url },
         },
         buttons: [
