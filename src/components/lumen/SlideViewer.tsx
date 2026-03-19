@@ -33,8 +33,10 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
   const [direction, setDirection] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
-  const [shareToast, setShareToast] = useState(false); // 공유 URL 복사 완료 토스트
-  const [isSharing, setIsSharing] = useState(false);   // 공유 링크 생성 중 여부
+  const [shareToast, setShareToast] = useState(false);  // 링크복사 완료 토스트
+  const [isSharing, setIsSharing] = useState(false);    // 공유 링크 생성 중 여부
+  const [shareUrl, setShareUrl] = useState<string | null>(null); // 생성된 공유 URL
+  const [showShareMenu, setShowShareMenu] = useState(false);     // 소셜 공유 드롭다운
   const [showBuyMenu, setShowBuyMenu] = useState(false); // 책 구매 드롭다운 표시 여부
   const [isLoadingAladinLink, setIsLoadingAladinLink] = useState(false); // 알라딘 TTB 링크 로딩 중
   const [isMobile, setIsMobile] = useState(false); // 모바일 여부 (화면 폭 640px 미만)
@@ -175,13 +177,10 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
     }
   };
 
-  // 슬라이드 공유 URL 생성 후 클립보드 복사
-  // Upstash Redis에 저장 후 짧은 ID 기반 URL 반환 (?id=XXXXXXXX)
-  const handleShare = async () => {
-    if (isSharing) return;
-    setIsSharing(true);
+  // 공유 URL 생성 (최초 1회만 서버 호출, 이후 캐시된 URL 재사용)
+  const getShareUrl = async (): Promise<string> => {
+    if (shareUrl) return shareUrl;
     try {
-      // 서버에 요약 저장 → 짧은 ID 수신
       const res = await fetch('/api/share', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -189,29 +188,67 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
       });
       const json = await res.json();
       const url = `${window.location.origin}/book/${json.id}`;
-
-      try {
-        await navigator.clipboard.writeText(url);
-      } catch {
-        // 클립보드 API 미지원 시 window.prompt로 대체
-        window.prompt('공유 링크를 복사하세요:', url);
-      }
-      setShareToast(true);
-      setTimeout(() => setShareToast(false), 2500);
+      setShareUrl(url);
+      return url;
     } catch {
-      // 서버 저장 실패 시 기존 긴 URL 방식으로 폴백
+      // 서버 저장 실패 시 긴 URL 방식으로 폴백
       const encoded = encodeSummary(summary);
       const url = `${window.location.origin}/book?s=${encoded}`;
-      try {
-        await navigator.clipboard.writeText(url);
-        setShareToast(true);
-        setTimeout(() => setShareToast(false), 2500);
-      } catch {
-        window.prompt('공유 링크를 복사하세요:', url);
-      }
+      setShareUrl(url);
+      return url;
+    }
+  };
+
+  // 공유 버튼 클릭 → URL 생성 후 소셜 공유 드롭다운 표시
+  const handleShare = async () => {
+    if (isSharing) return;
+    if (shareUrl) {
+      setShowShareMenu((v) => !v);
+      return;
+    }
+    setIsSharing(true);
+    try {
+      await getShareUrl();
+      setShowShareMenu(true);
     } finally {
       setIsSharing(false);
     }
+  };
+
+  // 링크 복사
+  const handleCopyLink = async () => {
+    const url = await getShareUrl();
+    try {
+      await navigator.clipboard.writeText(url);
+    } catch {
+      window.prompt('공유 링크를 복사하세요:', url);
+    }
+    setShareToast(true);
+    setShowShareMenu(false);
+    setTimeout(() => setShareToast(false), 2500);
+  };
+
+  // 트위터(X) 공유
+  const handleShareTwitter = async () => {
+    const url = await getShareUrl();
+    const text = `《${summary.bookTitle}》 핵심 내용을 AI 슬라이드로 확인해보세요!\n\n`;
+    window.open(
+      `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`,
+      '_blank',
+      'noopener,noreferrer,width=600,height=400'
+    );
+    setShowShareMenu(false);
+  };
+
+  // 페이스북 공유
+  const handleShareFacebook = async () => {
+    const url = await getShareUrl();
+    window.open(
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`,
+      '_blank',
+      'noopener,noreferrer,width=600,height=400'
+    );
+    setShowShareMenu(false);
   };
 
   // 현재 책 북마크 토글
@@ -443,41 +480,104 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
             )}
           </div>
 
-          {/* 공유 버튼 */}
+          {/* 공유 버튼 + 소셜 공유 드롭다운 */}
           <div style={{ position: 'relative' }}>
             <button
               onClick={handleShare}
-              title={isSharing ? '링크 생성 중...' : '공유 링크 복사'}
+              title={isSharing ? '링크 생성 중...' : '공유하기'}
               disabled={isSharing}
-              style={iconBtn(isSharing)}
+              style={iconBtn(isSharing || showShareMenu)}
               onMouseEnter={(e) =>
-                (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')
+                !isSharing && (e.currentTarget.style.background = 'rgba(255,255,255,0.12)')
               }
               onMouseLeave={(e) =>
-                (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')
+                !showShareMenu && (e.currentTarget.style.background = 'rgba(255,255,255,0.06)')
               }
             >
-              {shareToast ? (
-                <Check style={{ width: '15px', height: '15px', color: '#4ade80' }} />
-              ) : (
-                <Share2 style={{ width: '15px', height: '15px' }} />
-              )}
+              <Share2 style={{ width: '15px', height: '15px' }} />
             </button>
-            {/* 복사 완료 토스트 */}
-            {shareToast && (
+
+            {/* 소셜 공유 드롭다운 */}
+            {showShareMenu && (
+              <>
+                {/* 바깥 클릭 시 닫기 */}
+                <div
+                  style={{ position: 'fixed', inset: 0, zIndex: 10 }}
+                  onClick={() => setShowShareMenu(false)}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '44px',
+                    right: 0,
+                    background: '#18181b',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    borderRadius: '10px',
+                    padding: '6px',
+                    zIndex: 20,
+                    minWidth: '160px',
+                    boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+                  }}
+                >
+                  <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.35)', padding: '4px 10px 6px', margin: 0 }}>
+                    공유하기
+                  </p>
+                  {/* 트위터(X) 공유 */}
+                  <button
+                    onClick={handleShareTwitter}
+                    style={{
+                      display: 'block', width: '100%', textAlign: 'left',
+                      padding: '8px 10px', borderRadius: '6px', fontSize: '13px',
+                      fontWeight: 500, color: '#60a5fa', background: 'transparent',
+                      border: 'none', cursor: 'pointer', transition: 'background 0.15s',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.07)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    𝕏 (Twitter)에 공유 →
+                  </button>
+                  {/* 페이스북 공유 */}
+                  <button
+                    onClick={handleShareFacebook}
+                    style={{
+                      display: 'block', width: '100%', textAlign: 'left',
+                      padding: '8px 10px', borderRadius: '6px', fontSize: '13px',
+                      fontWeight: 500, color: '#818cf8', background: 'transparent',
+                      border: 'none', cursor: 'pointer', transition: 'background 0.15s',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.07)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    Facebook에 공유 →
+                  </button>
+                  {/* 링크 복사 */}
+                  <button
+                    onClick={handleCopyLink}
+                    style={{
+                      display: 'block', width: '100%', textAlign: 'left',
+                      padding: '8px 10px', borderRadius: '6px', fontSize: '13px',
+                      fontWeight: 500,
+                      color: shareToast ? '#4ade80' : 'rgba(255,255,255,0.75)',
+                      background: 'transparent', border: 'none', cursor: 'pointer',
+                      transition: 'background 0.15s',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.07)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    {shareToast ? '✓ 링크 복사됨!' : '링크 복사 →'}
+                  </button>
+                </div>
+              </>
+            )}
+
+            {/* 복사 완료 토스트 (드롭다운 닫힌 후에도 표시) */}
+            {shareToast && !showShareMenu && (
               <div
                 style={{
-                  position: 'absolute',
-                  top: '44px',
-                  right: 0,
-                  background: '#18181b',
-                  border: '1px solid rgba(255,255,255,0.15)',
-                  borderRadius: '8px',
-                  padding: '6px 12px',
-                  fontSize: '12px',
-                  color: '#4ade80',
-                  whiteSpace: 'nowrap',
-                  zIndex: 10,
+                  position: 'absolute', top: '44px', right: 0,
+                  background: '#18181b', border: '1px solid rgba(255,255,255,0.15)',
+                  borderRadius: '8px', padding: '6px 12px', fontSize: '12px',
+                  color: '#4ade80', whiteSpace: 'nowrap', zIndex: 10,
                 }}
               >
                 링크 복사됨!

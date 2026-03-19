@@ -46,9 +46,16 @@ export async function POST(req: NextRequest) {
   }
 
   const id = generateId(8);
-  await redis.set(`lumen:share:${id}`, JSON.stringify(summary), {
-    ex: TTL_SECONDS,
-  });
+
+  // 병렬 처리: 요약 저장 + sitemap용 ID 목록 + 인기 책 통계
+  await Promise.all([
+    redis.set(`lumen:share:${id}`, JSON.stringify(summary), { ex: TTL_SECONDS }),
+    // sitemap에서 공유 페이지를 동적으로 포함하기 위해 최근 ID 목록 관리 (최대 200개)
+    redis.zadd('lumen:shared:ids', { score: Date.now(), member: id })
+      .then(() => redis.zremrangebyrank('lumen:shared:ids', 0, -201)),
+    // 인기 책 랭킹: 책 제목별 공유 횟수 누적
+    redis.zincrby('lumen:popular', 1, summary.bookTitle),
+  ]);
 
   return NextResponse.json({ id });
 }

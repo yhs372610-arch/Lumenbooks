@@ -119,8 +119,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   // Google AdSense 발행자 ID (환경변수에서 읽어옴)
-  // .env.local에 NEXT_PUBLIC_ADSENSE_ID=ca-pub-XXXXXXXXXX 형식으로 추가하면 자동 활성화
   const adsenseId = process.env.NEXT_PUBLIC_ADSENSE_ID;
+  // Google Search Console 소유권 인증 코드 (서치콘솔에서 발급받은 코드)
+  // .env.local에 NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION=코드 형식으로 추가
+  const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
 
   return (
     <html suppressHydrationWarning>
@@ -132,6 +134,10 @@ export default function RootLayout({
         />
         {/* Google AdSense 소유권 확인 메타태그 */}
         <meta name="google-adsense-account" content="ca-pub-2294317138083729" />
+        {/* Google Search Console 소유권 인증 — 환경변수 설정 시 자동 활성화 */}
+        {googleVerification && (
+          <meta name="google-site-verification" content={googleVerification} />
+        )}
         {/* Google AdSense — NEXT_PUBLIC_ADSENSE_ID 설정 시 자동 활성화 */}
         {adsenseId && (
           <Script

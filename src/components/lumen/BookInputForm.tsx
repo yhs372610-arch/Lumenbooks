@@ -70,10 +70,23 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // 한국어 문자(가-힣) 포함 여부로 언어 자동 감지
+  const detectLanguage = useCallback((text: string): Language | null => {
+    const hasKorean = /[\uAC00-\uD7A3\u3131-\u3163\u314F-\u3163]/.test(text);
+    if (hasKorean) return 'ko';
+    // 영문만 있을 때 (한국어 없고 2글자 이상)
+    if (text.trim().length >= 2 && /^[A-Za-z\s.,'\-:!?0-9]+$/.test(text.trim())) return 'en';
+    return null; // 감지 불가 (짧은 입력 등)
+  }, []);
+
   // 입력 변경 시 책 검색 (디바운스 300ms, /api/book-search 호출)
   const handleInputChange = useCallback((value: string) => {
     setBookTitle(value);
     if (error) setError('');
+
+    // 언어 자동 감지 후 선택 언어 업데이트
+    const detected = detectLanguage(value);
+    if (detected) setSelectedLanguage(detected);
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
 
@@ -104,9 +117,9 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
         setIsSearching(false);
       }
     }, 300);
-  }, [error]);
+  }, [error, detectLanguage]);
 
-  // 드롭다운에서 책 선택 — 제목과 저자 동시에 채움
+  // 드롭다운에서 책 선택 — 제목과 저자 동시에 채움, 언어 자동 감지
   const selectBook = (title: string, authors: string[]) => {
     setBookTitle(title);
     setShowDropdown(false);
@@ -116,6 +129,9 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
       setAuthor(authors[0]);
       setAuthorAutoFilled(true);
     }
+    // 선택된 책 제목으로 언어 자동 감지
+    const detected = detectLanguage(title);
+    if (detected) setSelectedLanguage(detected);
   };
 
   const handleSubmit = () => {
@@ -300,9 +316,14 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
         {/* ── 옵션 영역 ────────────────────────────────────── */}
         <div className="flex w-full flex-col gap-4">
 
-          {/* 요약 언어 선택 */}
+          {/* 요약 언어 선택 (책 제목 입력 시 자동 감지) */}
           <div className="flex w-full items-center justify-between">
-            <span className="text-xs font-medium text-muted-foreground">요약 언어</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-medium text-muted-foreground">요약 언어</span>
+              {bookTitle.trim().length >= 2 && (
+                <span className="text-[10px] text-muted-foreground/50">(자동감지)</span>
+              )}
+            </div>
             <div className="flex rounded-lg border border-border overflow-hidden">
               {(['ko', 'en'] as Language[]).map((lang) => (
                 <button

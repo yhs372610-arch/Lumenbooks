@@ -19,7 +19,14 @@ async function getBookSummary(id: string): Promise<BookSummary | null> {
   const raw = await redis.get(`lumen:share:${id}`);
   if (!raw) return null;
 
-  return (typeof raw === 'string' ? JSON.parse(raw) : raw) as BookSummary;
+  const summary = (typeof raw === 'string' ? JSON.parse(raw) : raw) as BookSummary;
+
+  // 조회수 기록: 페이지 조회 시마다 인기 책 점수 +0.1 (공유=1점보다 낮은 가중치)
+  if (summary?.bookTitle) {
+    redis.zincrby('lumen:popular', 0.1, summary.bookTitle).catch(() => {});
+  }
+
+  return summary;
 }
 
 // 책별 맞춤 메타데이터 생성 — 구글이 개별 요약 페이지를 인덱싱할 수 있도록
