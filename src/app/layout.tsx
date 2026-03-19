@@ -134,7 +134,9 @@ export default function RootLayout({
         />
         {/* Google AdSense 소유권 확인 메타태그 */}
         <meta name="google-adsense-account" content="ca-pub-2294317138083729" />
-        {/* Google Search Console 소유권 인증 — 환경변수 설정 시 자동 활성화 */}
+        {/* Google Search Console 소유권 인증 */}
+        <meta name="google-site-verification" content="yxRTXGYc5vA5m-S7ExrfQdxZhYXfBY-kxXeipfd_pjM" />
+        {/* 추가 인증 코드가 있을 경우 환경변수로도 지원 */}
         {googleVerification && (
           <meta name="google-site-verification" content={googleVerification} />
         )}
