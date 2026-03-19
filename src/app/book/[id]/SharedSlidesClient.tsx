@@ -37,5 +37,5 @@ export default function SharedSlidesClient({ summary }: SharedSlidesClientProps)
     );
   }
 
-  return <SlideViewer summary={summary} onClose={handleClose} />;
+  return <SlideViewer summary={summary} onClose={handleClose} isSharedView />;
 }

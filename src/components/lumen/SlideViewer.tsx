@@ -26,9 +26,24 @@ const variants = {
 interface SlideViewerProps {
   summary: BookSummary;
   onClose: () => void;
+  /** 공유 링크로 진입한 뷰어 여부 — 상단 배너·마지막 CTA 슬라이드 표시 */
+  isSharedView?: boolean;
 }
 
-export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
+// Kakao SDK 전역 타입 선언
+declare global {
+  interface Window {
+    Kakao?: {
+      isInitialized: () => boolean;
+      init: (key: string) => void;
+      Share: {
+        sendDefault: (params: object) => void;
+      };
+    };
+  }
+}
+
+export default function SlideViewer({ summary, onClose, isSharedView = false }: SlideViewerProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
@@ -46,19 +61,44 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
   // PDF 렌더링용 숨겨진 컨테이너
   const pdfContainerRef = useRef<HTMLDivElement>(null);
 
+  // 공유 뷰어일 때 마지막에 CTA 슬라이드 1장 추가
+  const totalSlides = summary.slides.length + (isSharedView ? 1 : 0);
+
+  // PNG dataUrl에 lumenbooks.kr 워터마크를 우측 하단에 삽입
+  const addWatermark = (dataUrl: string): Promise<string> =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+
+        const fontSize = Math.max(18, img.width * 0.02);
+        ctx.font = `500 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('lumenbooks.kr', img.width - fontSize, img.height - fontSize * 0.8);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.src = dataUrl;
+    });
+
   const goNext = useCallback(() => {
-    if (currentIndex < summary.slides.length - 1) {
+    if (currentIndex < totalSlides - 1) {
       setDirection(1);
       setCurrentIndex((i) => i + 1);
     }
-  }, [currentIndex, summary.slides.length]);
+  }, [currentIndex, totalSlides]);
 
   const goPrev = useCallback(() => {
     if (currentIndex > 0) {
       setDirection(-1);
       setCurrentIndex((i) => i - 1);
     }
-  }, [currentIndex]);
+  }, [currentIndex]);  // ← goPrev 정의 유지
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -92,16 +132,14 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
     }
   };
 
-  // 현재 슬라이드를 PNG로 저장
+  // 현재 슬라이드를 PNG로 저장 (워터마크 포함)
   const handleSave = async () => {
     if (!slideRef.current || isSaving) return;
     setIsSaving(true);
     try {
       const { toPng } = await import('html-to-image');
-      const dataUrl = await toPng(slideRef.current, {
-        pixelRatio: 2,
-        cacheBust: true,
-      });
+      const raw = await toPng(slideRef.current, { pixelRatio: 2, cacheBust: true });
+      const dataUrl = await addWatermark(raw);
       const link = document.createElement('a');
       link.download = `${summary.bookTitle}-${currentIndex + 1}.png`;
       link.href = dataUrl;
@@ -157,8 +195,9 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
 
       for (let i = 0; i < slideEls.length; i++) {
         const el = slideEls[i] as HTMLElement;
-        const dataUrl = await toPng(el, { pixelRatio: 2, cacheBust: true });
-        // data:image/png;base64,XXX → base64 부분만 추출
+        const raw = await toPng(el, { pixelRatio: 2, cacheBust: true });
+        // 워터마크 삽입 후 base64 추출
+        const dataUrl = await addWatermark(raw);
         const base64 = dataUrl.split(',')[1];
         zip.file(`${summary.bookTitle}-${String(i + 1).padStart(2, '0')}.png`, base64, { base64: true });
       }
@@ -240,6 +279,59 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
     setShowShareMenu(false);
   };
 
+  // 카카오톡 공유 (NEXT_PUBLIC_KAKAO_JS_KEY 환경변수 필요)
+  const handleShareKakao = async () => {
+    const url = await getShareUrl();
+    const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
+
+    if (!kakaoKey) {
+      // 카카오 앱키 미설정 시 링크 복사로 대체
+      await handleCopyLink();
+      return;
+    }
+
+    try {
+      // Kakao SDK 동적 로드 (최초 1회만)
+      if (!window.Kakao) {
+        await new Promise<void>((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js';
+          script.onload = () => resolve();
+          script.onerror = () => reject();
+          document.head.appendChild(script);
+        });
+      }
+
+      if (!window.Kakao!.isInitialized()) {
+        window.Kakao!.init(kakaoKey);
+      }
+
+      window.Kakao!.Share.sendDefault({
+        objectType: 'feed',
+        content: {
+          title: `《${summary.bookTitle}》 핵심 요약`,
+          description: 'AI가 분석한 핵심 내용을 슬라이드로 확인하세요. 책 속의 빛을, 더 많은 사람에게.',
+          imageUrl: summary.coverImageUrl || `${window.location.origin}/og-image.png`,
+          link: { mobileWebUrl: url, webUrl: url },
+        },
+        buttons: [
+          { title: '슬라이드 보기', link: { mobileWebUrl: url, webUrl: url } },
+          {
+            title: '나도 만들어보기',
+            link: {
+              mobileWebUrl: `${window.location.origin}/book`,
+              webUrl: `${window.location.origin}/book`,
+            },
+          },
+        ],
+      });
+    } catch {
+      // SDK 로드 실패 시 링크 복사로 대체
+      await handleCopyLink();
+    }
+    setShowShareMenu(false);
+  };
+
   // 페이스북 공유
   const handleShareFacebook = async () => {
     const url = await getShareUrl();
@@ -281,7 +373,9 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
     }
   };
 
-  const currentSlide = summary.slides[currentIndex];
+  // CTA 슬라이드 인덱스 (isSharedView일 때만 존재)
+  const isCTASlide = isSharedView && currentIndex === summary.slides.length;
+  const currentSlide = isCTASlide ? null : summary.slides[currentIndex];
 
   // 아이콘 버튼 공통 스타일
   const iconBtn = (active: boolean): React.CSSProperties => ({
@@ -310,6 +404,43 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
         zIndex: 50,
       }}
     >
+      {/* 공유 뷰어 전용 상단 배너 — 외부에서 공유 링크로 진입한 방문자에게 표시 */}
+      {isSharedView && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '9px 16px',
+            background: 'linear-gradient(90deg, rgba(67,56,202,0.35), rgba(99,102,241,0.25))',
+            borderBottom: '1px solid rgba(99,102,241,0.3)',
+            flexShrink: 0,
+            gap: '12px',
+          }}
+        >
+          <span style={{ color: 'rgba(255,255,255,0.75)', fontSize: '13px', lineHeight: 1.4 }}>
+            ✨ 루멘북스가 30초 만에 만든 슬라이드예요
+          </span>
+          <a
+            href="/book"
+            style={{
+              padding: '5px 13px',
+              borderRadius: '7px',
+              background: 'rgba(99,102,241,0.55)',
+              border: '1px solid rgba(99,102,241,0.5)',
+              color: '#ffffff',
+              fontSize: '12px',
+              fontWeight: 700,
+              textDecoration: 'none',
+              whiteSpace: 'nowrap',
+              flexShrink: 0,
+            }}
+          >
+            나도 만들어보기 →
+          </a>
+        </div>
+      )}
+
       {/* 상단 바 */}
       <div
         style={{
@@ -346,7 +477,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
         </button>
 
         <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '13px', flexShrink: 0 }}>
-          {currentIndex + 1} / {summary.slides.length}
+          {currentIndex + 1} / {totalSlides}
         </div>
 
         {/* 오른쪽: 액션 버튼들 (책 제목 제거 — 슬라이드에 이미 표시됨) */}
@@ -522,6 +653,20 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
                   <p style={{ fontSize: '11px', color: 'rgba(255,255,255,0.35)', padding: '4px 10px 6px', margin: 0 }}>
                     공유하기
                   </p>
+                  {/* 카카오톡 공유 */}
+                  <button
+                    onClick={handleShareKakao}
+                    style={{
+                      display: 'block', width: '100%', textAlign: 'left',
+                      padding: '8px 10px', borderRadius: '6px', fontSize: '13px',
+                      fontWeight: 500, color: '#fde047', background: 'transparent',
+                      border: 'none', cursor: 'pointer', transition: 'background 0.15s',
+                    }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.07)')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    💬 카카오톡으로 공유 →
+                  </button>
                   {/* 트위터(X) 공유 */}
                   <button
                     onClick={handleShareTwitter}
@@ -716,7 +861,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
       >
         <AnimatePresence mode="wait" custom={direction}>
           <motion.div
-            key={currentSlide.id}
+            key={isCTASlide ? 'cta' : currentSlide!.id}
             custom={direction}
             variants={variants}
             initial="enter"
@@ -726,12 +871,44 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
             style={{ position: 'absolute', inset: 0, padding: '0 16px 12px' }}
             ref={slideRef}
           >
-            <SlideCard
-              slide={currentSlide}
-              coverImageUrl={
-                currentSlide.type === 'cover' ? summary.coverImageUrl : undefined
-              }
-            />
+            {isCTASlide ? (
+              /* 공유 페이지 마지막 CTA 슬라이드 */
+              <div style={{ width: '100%', height: '100%', borderRadius: '16px', overflow: 'hidden',
+                background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 55%, #4338ca 100%)',
+                display: 'flex', flexDirection: 'column', alignItems: 'center',
+                justifyContent: 'center', gap: '20px', padding: '40px', textAlign: 'center',
+              }}>
+                <div style={{ fontSize: '52px' }}>✨</div>
+                <h2 style={{ color: '#ffffff', fontSize: 'clamp(22px, 4vw, 40px)',
+                  fontWeight: 800, lineHeight: 1.2, margin: 0 }}>
+                  나만의 책도<br/>슬라이드로 만들어보세요
+                </h2>
+                <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 'clamp(14px, 2vw, 18px)',
+                  maxWidth: '400px', lineHeight: 1.6, margin: 0 }}>
+                  완전 무료예요.<br/>
+                  책 제목만 입력하면 AI가 30초 안에<br/>
+                  핵심을 슬라이드로 정리해드려요.
+                </p>
+                <a href="/book" style={{
+                  display: 'inline-block', padding: '14px 36px', borderRadius: '12px',
+                  background: '#ffffff', color: '#4338ca', fontWeight: 800,
+                  fontSize: 'clamp(15px, 2vw, 18px)', textDecoration: 'none',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.3)', marginTop: '8px',
+                }}>
+                  🚀 지금 바로 만들어보기
+                </a>
+                <p style={{ color: 'rgba(255,255,255,0.35)', fontSize: '13px', margin: 0 }}>
+                  lumenbooks.kr
+                </p>
+              </div>
+            ) : (
+              <SlideCard
+                slide={currentSlide!}
+                coverImageUrl={
+                  currentSlide!.type === 'cover' ? summary.coverImageUrl : undefined
+                }
+              />
+            )}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -769,9 +946,9 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
           ←
         </button>
 
-        {/* 도트 인디케이터 */}
+        {/* 도트 인디케이터 (CTA 슬라이드 포함) */}
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          {summary.slides.map((_, i) => (
+          {Array.from({ length: totalSlides }).map((_, i) => (
             <button
               key={i}
               onClick={() => {
@@ -795,22 +972,22 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
 
         <button
           onClick={goNext}
-          disabled={currentIndex === summary.slides.length - 1}
+          disabled={currentIndex === totalSlides - 1}
           style={{
             width: '44px',
             height: '44px',
             borderRadius: '50%',
             border: '1px solid rgba(255,255,255,0.15)',
             background:
-              currentIndex === summary.slides.length - 1
+              currentIndex === totalSlides - 1
                 ? 'transparent'
                 : 'rgba(255,255,255,0.08)',
             color:
-              currentIndex === summary.slides.length - 1
+              currentIndex === totalSlides - 1
                 ? 'rgba(255,255,255,0.2)'
                 : 'rgba(255,255,255,0.8)',
             cursor:
-              currentIndex === summary.slides.length - 1 ? 'not-allowed' : 'pointer',
+              currentIndex === totalSlides - 1 ? 'not-allowed' : 'pointer',
             fontSize: '18px',
             display: 'flex',
             alignItems: 'center',
