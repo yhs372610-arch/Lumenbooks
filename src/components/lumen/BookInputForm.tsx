@@ -5,8 +5,9 @@ import { motion } from 'framer-motion';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { BookOpen, History, X, Search, Loader2 } from 'lucide-react';
+import { BookOpen, History, X, Search, Loader2, Bookmark } from 'lucide-react';
 import { useBookHistory } from '@/hooks/useBookHistory';
+import { useBookmarks } from '@/hooks/useBookmarks';
 import { THEME_META, type ThemeName } from '@/lib/themes';
 import type { Language } from '@/types/slides';
 
@@ -52,6 +53,7 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
   const [showDropdown, setShowDropdown] = useState(false);
 
   const { history, clearHistory } = useBookHistory();
+  const { bookmarks, clearBookmarks } = useBookmarks();
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // 이전 API 요청을 취소하기 위한 AbortController
   const abortRef = useRef<AbortController | null>(null);
@@ -369,6 +371,42 @@ export default function BookInputForm({ onSubmit, isLoading }: BookInputFormProp
             </button>
           ))}
         </div>
+
+        {/* 즐겨찾기 북마크 목록 */}
+        {bookmarks.length > 0 && (
+          <div className="w-full">
+            <div className="mb-2 flex items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Bookmark className="size-3.5" />
+                즐겨찾기
+              </div>
+              <button
+                onClick={clearBookmarks}
+                className="flex items-center gap-1 text-xs text-muted-foreground/60 transition-colors hover:text-muted-foreground"
+              >
+                <X className="size-3" />
+                전체 삭제
+              </button>
+            </div>
+            <div className="flex flex-col gap-1">
+              {bookmarks.map((item) => (
+                <button
+                  key={item.savedAt}
+                  onClick={() => selectTitle(item.title)}
+                  className="flex w-full items-center justify-between rounded-lg border border-border px-3 py-2 text-sm transition-colors hover:border-primary/40 hover:bg-primary/5 text-left"
+                >
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-medium text-foreground truncate">{item.title}</span>
+                    {item.author && (
+                      <span className="text-xs text-muted-foreground/70 truncate">{item.author}</span>
+                    )}
+                  </div>
+                  <Bookmark className="size-3 text-amber-400 ml-2 shrink-0" />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 최근 검색 히스토리 */}
         {history.length > 0 && (

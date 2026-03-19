@@ -66,5 +66,44 @@ export default async function SharedBookPage({
   const { id } = await params;
   const summary = await getBookSummary(id);
 
-  return <SharedSlidesClient summary={summary} />;
+  // 책 요약 페이지 구조화 데이터 — 구글 리치 결과 대상
+  const jsonLd = summary
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: `《${summary.bookTitle}》 핵심 요약`,
+        description: `AI가 분석한 《${summary.bookTitle}》의 핵심 내용을 슬라이드로 확인하세요. 책 속의 지혜를 5분 안에 이해할 수 있습니다.`,
+        author: {
+          '@type': 'Organization',
+          name: 'Lumen Books',
+          url: 'https://lumenbooks.ai',
+        },
+        about: {
+          '@type': 'Book',
+          name: summary.bookTitle,
+          author: summary.author
+            ? { '@type': 'Person', name: summary.author }
+            : undefined,
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'Lumen Books',
+          url: 'https://lumenbooks.ai',
+        },
+        inLanguage: summary.language === 'en' ? 'en' : 'ko-KR',
+        url: `https://lumenbooks.ai/book/${id}`,
+      }
+    : null;
+
+  return (
+    <>
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
+      <SharedSlidesClient summary={summary} />
+    </>
+  );
 }

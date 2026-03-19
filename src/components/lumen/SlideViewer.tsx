@@ -2,10 +2,11 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Download, Share2, FileDown, Check, ShoppingCart, Images } from 'lucide-react';
+import { Download, Share2, FileDown, Check, ShoppingCart, Images, Bookmark, BookmarkCheck } from 'lucide-react';
 import type { BookSummary } from '@/types/slides';
 import SlideCard from './SlideCard';
 import { encodeSummary } from '@/lib/share';
+import { useBookmarks } from '@/hooks/useBookmarks';
 
 const variants = {
   enter: (direction: number) => ({
@@ -38,6 +39,7 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
   const [isLoadingAladinLink, setIsLoadingAladinLink] = useState(false); // 알라딘 TTB 링크 로딩 중
   const [isMobile, setIsMobile] = useState(false); // 모바일 여부 (화면 폭 640px 미만)
   const [isExportingZip, setIsExportingZip] = useState(false); // 전체 슬라이드 ZIP 저장 중
+  const { isBookmarked, addBookmark, removeBookmark } = useBookmarks();
   const slideRef = useRef<HTMLDivElement>(null);
   // PDF 렌더링용 숨겨진 컨테이너
   const pdfContainerRef = useRef<HTMLDivElement>(null);
@@ -209,6 +211,15 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
       }
     } finally {
       setIsSharing(false);
+    }
+  };
+
+  // 현재 책 북마크 토글
+  const handleBookmarkToggle = () => {
+    if (isBookmarked(summary.bookTitle)) {
+      removeBookmark(summary.bookTitle);
+    } else {
+      addBookmark(summary.bookTitle, summary.author);
     }
   };
 
@@ -473,6 +484,38 @@ export default function SlideViewer({ summary, onClose }: SlideViewerProps) {
               </div>
             )}
           </div>
+
+          {/* 북마크 버튼 */}
+          <button
+            onClick={handleBookmarkToggle}
+            title={isBookmarked(summary.bookTitle) ? '북마크 해제' : '북마크 추가'}
+            style={{
+              ...iconBtn(false),
+              color: isBookmarked(summary.bookTitle) ? '#fbbf24' : 'rgba(255,255,255,0.7)',
+              border: isBookmarked(summary.bookTitle)
+                ? '1px solid rgba(251,191,36,0.4)'
+                : '1px solid rgba(255,255,255,0.15)',
+              background: isBookmarked(summary.bookTitle)
+                ? 'rgba(251,191,36,0.12)'
+                : 'rgba(255,255,255,0.06)',
+            }}
+            onMouseEnter={(e) =>
+              (e.currentTarget.style.background = isBookmarked(summary.bookTitle)
+                ? 'rgba(251,191,36,0.2)'
+                : 'rgba(255,255,255,0.12)')
+            }
+            onMouseLeave={(e) =>
+              (e.currentTarget.style.background = isBookmarked(summary.bookTitle)
+                ? 'rgba(251,191,36,0.12)'
+                : 'rgba(255,255,255,0.06)')
+            }
+          >
+            {isBookmarked(summary.bookTitle) ? (
+              <BookmarkCheck style={{ width: '15px', height: '15px' }} />
+            ) : (
+              <Bookmark style={{ width: '15px', height: '15px' }} />
+            )}
+          </button>
 
           {/* 현재 슬라이드 PNG 저장 */}
           <button
