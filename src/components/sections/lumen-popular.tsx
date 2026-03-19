@@ -6,7 +6,7 @@ import type { PopularBook } from "@/app/api/stats/popular/route";
 // 서버 컴포넌트 — Redis에서 인기 책 목록을 직접 조회
 async function fetchPopularBooks(): Promise<PopularBook[]> {
   try {
-    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lumenbooks.ai';
+    const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lumenbooks.pages.dev';
     const res = await fetch(`${baseUrl}/api/stats/popular`, {
       next: { revalidate: 300 }, // 5분마다 갱신
     });

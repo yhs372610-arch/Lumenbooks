@@ -83,7 +83,7 @@ export default async function SharedBookPage({
         author: {
           '@type': 'Organization',
           name: 'Lumen Books',
-          url: 'https://lumenbooks.ai',
+          url: 'https://lumenbooks.pages.dev',
         },
         about: {
           '@type': 'Book',
@@ -95,10 +95,10 @@ export default async function SharedBookPage({
         publisher: {
           '@type': 'Organization',
           name: 'Lumen Books',
-          url: 'https://lumenbooks.ai',
+          url: 'https://lumenbooks.pages.dev',
         },
         inLanguage: summary.language === 'en' ? 'en' : 'ko-KR',
-        url: `https://lumenbooks.ai/book/${id}`,
+        url: `https://lumenbooks.pages.dev/book/${id}`,
       }
     : null;
 

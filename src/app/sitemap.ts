@@ -6,7 +6,7 @@ import { Redis } from '@upstash/redis';
 
 // 구글 검색 색인용 사이트맵 — 공개 페이지 + 최근 공유된 책 요약 페이지 포함
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lumenbooks.ai';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://lumenbooks.pages.dev';
   const now = new Date();
 
   // 고정 공개 페이지 목록

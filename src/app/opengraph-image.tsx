@@ -138,7 +138,7 @@ export default function OGImage() {
               </div>
             ))}
           </div>
-          <span style={{ color: 'rgba(165,180,252,0.5)', fontSize: 18 }}>lumenbooks.ai</span>
+          <span style={{ color: 'rgba(165,180,252,0.5)', fontSize: 18 }}>lumenbooks.pages.dev</span>
         </div>
 
         {/* 우측: 펼쳐진 책 일러스트 */}

@@ -153,7 +153,7 @@ export default async function OGImage({ params }: { params: Promise<{ id: string
 
         {/* 하단: 도메인 */}
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-          <span style={{ color: 'rgba(165,180,252,0.5)', fontSize: 18 }}>lumenbooks.ai</span>
+          <span style={{ color: 'rgba(165,180,252,0.5)', fontSize: 18 }}>lumenbooks.pages.dev</span>
         </div>
       </div>
     ),
